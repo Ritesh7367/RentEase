@@ -1077,8 +1077,15 @@ const updateProperty = asyncHandler(async (req, res) => {
 
         // 9. Reset approval status
 
-        if (changed || files.length > 0) {
+       if (changed || files.length > 0) {
+
             property.status = "pending";
+
+            property.rejectionReason = "";
+
+            property.reviewedBy = undefined;
+
+            property.reviewedAt = undefined;
         }
 
         // Validate before uploading

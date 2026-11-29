@@ -472,8 +472,304 @@ const updateUserStatus = asyncHandler(async (req, res) => {
 });
 
 
+const getAllAdminProperties = asyncHandler(async (req, res) => {
+
+    const {
+        status,
+        city,
+        propertyType,
+        search
+    } = req.query;
+
+    // 1. Validate query parameters
+
+    if (
+        [status, city, propertyType, search].some(
+            val => val !== undefined &&
+            typeof val !== "string"
+        )
+    ) {
+        throw new ApiError(
+            400,
+            "Invalid query parameters"
+        );
+    }
+
+    const { pnum, lmt, skip } =
+        getPagination(req.query);
+
+    const filter = {};
+
+    // 2. Filter by status
+
+    if (status !== undefined) {
+
+        const stat = status.trim().toLowerCase();
+
+        if (
+            !["pending", "approved", "rejected"]
+                .includes(stat)
+        ) {
+            throw new ApiError(
+                400,
+                "Invalid property status"
+            );
+        }
+
+        filter.status = stat;
+    }
+
+    // 3. Filter by city
+
+    if (city !== undefined) {
+
+        filter["address.city"] =
+            city.trim().toLowerCase();
+    }
+
+    // 4. Filter by property type
+
+    if (propertyType !== undefined) {
+
+        const type =
+            propertyType.trim().toLowerCase();
+
+        if (
+            !["room", "pg", "flat", "hostel", "house"]
+                .includes(type)
+        ) {
+            throw new ApiError(
+                400,
+                "Invalid property type"
+            );
+        }
+
+        filter.propertyType = type;
+    }
+
+    // 5. Search properties
+
+    if (search !== undefined) {
+
+        const term = search.trim();
+
+        if (term.length > 100) {
+            throw new ApiError(
+                400,
+                "Search term is too long"
+            );
+        }
+
+        if (term) {
+
+            const safe = term.replace(
+                /[.*+?^${}()|[\]\\]/g,
+                "\\$&"
+            );
+
+            const regex = new RegExp(safe, "i");
+
+            filter.$or = [
+                { title: regex },
+                { description: regex }
+            ];
+        }
+    }
+
+    // 6. Fetch properties
+
+    const [props, total] = await Promise.all([
+
+        Property.find(filter)
+
+            .populate({
+                path: "owner",
+                select: `
+                    fullname username email
+                    phone avtar isBlocked role
+                `
+            })
+
+            .populate({
+                path: "reviewedBy",
+                select: "fullname username"
+            })
+
+            .select("-__v -images.publicId")
+
+            .sort({
+                createdAt: -1,
+                _id: -1
+            })
+
+            .skip(skip)
+            .limit(lmt)
+            .lean(),
+
+        Property.countDocuments(filter)
+    ]);
+
+    const pages = Math.ceil(total / lmt);
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                properties: props,
+
+                pagination: {
+                    totalProperties: total,
+                    totalPages: pages,
+                    currentPage: pnum,
+                    limit: lmt,
+                    hasNextPage: pnum < pages,
+                    hasPrevPage: pnum > 1
+                }
+            },
+            "Properties fetched successfully"
+        )
+    );
+});
+
+
+const getReviewProperty = async (pid) => {
+
+    if (!mongoose.isObjectIdOrHexString(pid)) {
+        throw new ApiError(
+            400,
+            "Invalid property ID"
+        );
+    }
+
+    const prop = await Property.findById(pid);
+
+    if (!prop) {
+        throw new ApiError(
+            404,
+            "Property not found"
+        );
+    }
+
+    if (prop.status !== "pending") {
+        throw new ApiError(
+            409,
+            "Only pending properties can be reviewed"
+        );
+    }
+
+    return prop;
+};
+
+
+const approveProperty = asyncHandler(async (req, res) => {
+
+    const { propertyId } = req.params;
+
+    // 1. Find pending property
+
+    const prop = await getReviewProperty(propertyId);
+
+    // 2. Verify property owner
+
+    const owner = await User.findOne({
+
+        _id: prop.owner,
+        role: "owner",
+        isBlocked: false
+
+    }).select("_id");
+
+    if (!owner) {
+        throw new ApiError(
+            409,
+            "Property owner is unavailable"
+        );
+    }
+
+    // 3. Approve property
+
+    prop.status = "approved";
+
+    prop.rejectionReason = "";
+
+    prop.reviewedBy = req.user._id;
+
+    prop.reviewedAt = new Date();
+
+    await prop.save();
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                _id: prop._id,
+                status: prop.status,
+                reviewedBy: prop.reviewedBy,
+                reviewedAt: prop.reviewedAt
+            },
+            "Property approved successfully"
+        )
+    );
+});
+
+
+const rejectProperty = asyncHandler(async (req, res) => {
+
+    const { propertyId } = req.params;
+
+    const { rejectionReason } = req.body || {};
+
+    // 1. Validate rejection reason
+
+    if (
+        typeof rejectionReason !== "string" ||
+        !rejectionReason.trim() ||
+        rejectionReason.trim().length > 500
+    ) {
+        throw new ApiError(
+            400,
+            "Rejection reason must contain 1 to 500 characters"
+        );
+    }
+
+    // 2. Find pending property
+
+    const prop = await getReviewProperty(propertyId);
+
+    // 3. Reject property
+
+    prop.status = "rejected";
+
+    prop.rejectionReason = rejectionReason.trim();
+
+    prop.reviewedBy = req.user._id;
+
+    prop.reviewedAt = new Date();
+
+    await prop.save();
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                _id: prop._id,
+                status: prop.status,
+                rejectionReason: prop.rejectionReason,
+                reviewedBy: prop.reviewedBy,
+                reviewedAt: prop.reviewedAt
+            },
+            "Property rejected successfully"
+        )
+    );
+});
+
+
+
 export {
     getDashboardStats,
     getAllUsers,
-    updateUserStatus
+    getAllAdminProperties,
+    updateUserStatus,
+    approveProperty,
+    rejectProperty
 };

@@ -192,7 +192,23 @@ const propertySchema = new Schema({
             "rejected"
         ],
         default: "pending"
-    }
+    },
+
+    rejectionReason: {
+    type: String,
+    trim: true,
+    maxlength: 500,
+    default: ""
+    },
+
+    reviewedBy: {
+        type: Schema.Types.ObjectId,
+        ref: "User"
+    },
+
+    reviewedAt: {
+        type: Date
+    },
 
 }, { timestamps: true , optimisticConcurrency: true});
 

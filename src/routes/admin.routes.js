@@ -4,7 +4,10 @@ import { Router } from "express";
 import {
     getDashboardStats,
     getAllUsers,
-    updateUserStatus
+    updateUserStatus,
+    getAllAdminProperties,
+    approveProperty,
+    rejectProperty
 } from "../controllers/admin.controller.js";
 
 import {
@@ -38,6 +41,18 @@ router.route("/users").get(
 
 router.route("/users/:userId/status").patch(
     updateUserStatus
+);
+
+router.route("/properties").get(
+    getAllAdminProperties
+);
+
+router.route("/properties/:propertyId/approve").patch(
+    approveProperty
+);
+
+router.route("/properties/:propertyId/reject").patch(
+    rejectProperty
 );
 
 
