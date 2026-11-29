@@ -1,28 +1,46 @@
+
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import propertyRouter from "./routes/property.routes.js";
+import userRouter from "./routes/user.routes.js";
+import bookingRouter from "./routes/booking.routes.js";
 
-const app=express();
+import {
+    errorHandler,
+    notFound
+} from "./middlewares/error.middleware.js";
 
+const app = express();
 
 app.use(cors({
-    origin:process.env.CORS_ORIGIN,
-    credentials:true
-}))
+    origin: process.env.CORS_ORIGIN,
+    credentials: true
+}));
 
-app.use(express.json({limit:"16kb"}))
+app.use(express.json({
+    limit: "16kb"
+}));
 
-app.use(express.urlencoded({extended:true,limit:"16kb"}))
+app.use(express.urlencoded({
+    extended: true,
+    limit: "16kb"
+}));
 
-app.use(express.static("public"))
+app.use(cookieParser());
 
-app.use(cookieParser())
+// Routes
 
-//routes
-import userRouter from './routes/user.routes.js'
+app.use("/api/v1/users", userRouter);
+app.use("/api/v1/properties", propertyRouter);
+app.use("/api/v1/bookings", bookingRouter);
 
-//router declare
+// Handle unknown routes
 
-app.use("/api/v1/users",userRouter)
+app.use(notFound);
 
-export {app}
+// Global error handler
+
+app.use(errorHandler);
+
+export { app };

@@ -1,93 +1,111 @@
-import mongoose,{Schema} from "mongoose";
+
+import mongoose, { Schema } from "mongoose";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 
-const Userschema=new Schema(
+const Userschema = new Schema(
     {
-    username:{
-        type:String,
-        required:true,
-        unique:true,
-        lowercase:true,
-        trim:true,
-        index:true
-    },
-    email:{
-        type:String,
-        required:true,
-        unique:true,
-        lowercase:true,
-        trim:true
-    },
-    fullname:{
-        type:String,
-        required:true,
-        trim:true,
-        index:true
-    },
-    avtar:{
-        type:String,
-        required:true,
-    },
-    coverimage:{
-        type:String
-    },
-    watchHistory:[
-        {
-            type:Schema.Types.ObjectId,
-            ref:"Video"
+        username: {
+            type: String,
+            required: true,
+            unique: true,
+            lowercase: true,
+            trim: true,
+            index: true
+        },
+        email: {
+            type: String,
+            required: true,
+            unique: true,
+            lowercase: true,
+            trim: true
+        },
+        fullname: {
+            type: String,
+            required: true,
+            trim: true,
+            index: true
+        },
+        avtar: {
+            type: String,
+            default: ""
+        },
+        avtarPublicId: {
+            type: String,
+            default: ""
+        },
+        phone: {
+            type: String,
+            trim: true,
+            default: ""
+        },
+        role: {
+            type: String,
+            enum: ["tenant", "owner", "admin"],
+            default: "tenant",
+            required: true
+        },
+        isBlocked: {
+            type: Boolean,
+            default: false
+        },
+        password: {
+            type: String,
+            required: [true, "Password is required"],
+            minlength: 8
+        },
+        refreshToken: {
+            type: String
         }
-    ],
-    password:{
-        type:String,
-        required:[true,"password is required"]
     },
-    refreshToken:{
-        type:String
-    },
-    role: {
-    type: String,
-    enum: ["tenant", "owner", "admin"],
-    default: "tenant",
-    required: true
-}
-},{timestamps:true}
-)
-
-
-Userschema.pre("save",async function (next){
-    if(!this.isModified("password")) return next();
-    this.password=await bcrypt.hash(this.password,10)
-    next()
-})
-
-Userschema.methods.isPasswordCorrect=async function(password){
-   return await bcrypt.compare(password,this.password)
-}
-
-Userschema.methods.generateAccessToken=function(){
- return  jwt.sign({
-                _id:this._id,
-                email:this.email,
-                username:this.username,
-                fullname:this.fullname
-            },
-            process.env.ACCESS_TOKEN_SECRET,
-            {
-                expiresIn:process.env.ACCESS_TOKEN_EXPIRY
+    {
+        timestamps: true,
+        toJSON: {
+            transform(doc, ret) {
+                delete ret.password;
+                delete ret.refreshToken;
+                return ret;
             }
-        )
-}
+        }
+    }
+);
 
-Userschema.methods.generateRefreshToken=function(){
-    return  jwt.sign({
-                _id:this._id
-            },
-            process.env.REFRESH_TOKEN_SECRET,
-            {
-                expiresIn:process.env.REFRESH_TOKEN_EXPIRY
-            }
-        )
-}
+Userschema.pre("save", async function () {
+    if (!this.isModified("password")) return;
 
-export const User=mongoose.model("User",Userschema)
+    this.password = await bcrypt.hash(this.password, 10);
+});
+
+Userschema.methods.isPasswordCorrect = async function (password) {
+    return await bcrypt.compare(password, this.password);
+};
+
+Userschema.methods.generateAccessToken = function () {
+    return jwt.sign(
+        {
+            _id: this._id,
+            email: this.email,
+            username: this.username,
+            fullname: this.fullname,
+            role: this.role
+        },
+        process.env.ACCESS_TOKEN_SECRET,
+        {
+            expiresIn: process.env.ACCESS_TOKEN_EXPIRY
+        }
+    );
+};
+
+Userschema.methods.generateRefreshToken = function () {
+    return jwt.sign(
+        {
+            _id: this._id
+        },
+        process.env.REFRESH_TOKEN_SECRET,
+        {
+            expiresIn: process.env.REFRESH_TOKEN_EXPIRY
+        }
+    );
+};
+
+export const User = mongoose.model("User", Userschema);
