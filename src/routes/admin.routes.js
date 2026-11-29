@@ -7,7 +7,8 @@ import {
     updateUserStatus,
     getAllAdminProperties,
     approveProperty,
-    rejectProperty
+    rejectProperty,
+    getAllAdminBookings
 } from "../controllers/admin.controller.js";
 
 import {
