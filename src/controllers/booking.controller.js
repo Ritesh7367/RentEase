@@ -277,110 +277,173 @@ const createBooking = asyncHandler(async (req, res) => {
 
     // 5. Find property
 
-    const prop = await Property.findById(propertyId);
+const session = await mongoose.startSession();
 
-    if (!prop) {
-        throw new ApiError(404, "Property not found");
-    }
+let book;
 
-    if (
-        prop.status !== "approved" ||
-        !prop.isAvailable
-    ) {
-        throw new ApiError(
-            409,
-            "Property is not available for booking"
+try {
+
+    await session.withTransaction(async () => {
+
+        // 5. Find and lock property
+
+        const prop = await Property.findOneAndUpdate(
+
+            {
+                _id: propertyId
+            },
+
+            {
+                $inc: {
+                    bookingVersion: 1,
+                    __v: 1
+                }
+            },
+
+            {
+                new: true,
+                session
+            }
         );
-    }
 
-    // 6. Verify property owner
+        if (!prop) {
+            throw new ApiError(
+                404,
+                "Property not found"
+            );
+        }
 
-    const owner = await User.findOne({
-        _id: prop.owner,
-        role: "owner",
-        isBlocked: false
-    }).select("_id");
+        if (
+            prop.status !== "approved" ||
+            !prop.isAvailable
+        ) {
+            throw new ApiError(
+                409,
+                "Property is not available for booking"
+            );
+        }
 
-    if (!owner) {
-        throw new ApiError(
-            409,
-            "Property owner is unavailable"
-        );
-    }
+        // Recheck date after transaction retry
 
-    if (prop.owner.equals(req.user._id)) {
-        throw new ApiError(
-            403,
-            "You cannot book your own property"
-        );
-    }
+        if (start < getToday()) {
+            throw new ApiError(
+                400,
+                "Start date cannot be in the past"
+            );
+        }
 
-    // 7. Check property capacity
+        // 6. Verify property owner
 
-    if (occupants > prop.capacity) {
-        throw new ApiError(
-            400,
-            `Maximum ${prop.capacity} occupants allowed`
-        );
-    }
+        const owner = await User.findOne({
 
-    // 8. Check overlapping dates
+            _id: prop.owner,
+            role: "owner",
+            isBlocked: false
 
-    const dates = {
-        startDate: { $lt: end },
-        endDate: { $gt: start }
-    };
+        }).session(session).select("_id");
 
-    const booked = await Booking.exists({
-        property: prop._id,
-        status: "approved",
-        ...dates
+        if (!owner) {
+            throw new ApiError(
+                409,
+                "Property owner is unavailable"
+            );
+        }
+
+        if (prop.owner.equals(req.user._id)) {
+            throw new ApiError(
+                403,
+                "You cannot book your own property"
+            );
+        }
+
+        // 7. Check property capacity
+
+        if (occupants > prop.capacity) {
+            throw new ApiError(
+                400,
+                `Maximum ${prop.capacity} occupants allowed`
+            );
+        }
+
+        // 8. Check overlapping approved bookings
+
+        const dates = {
+
+            startDate: {
+                $lt: end
+            },
+
+            endDate: {
+                $gt: start
+            }
+        };
+
+        const booked = await Booking.exists({
+
+            property: prop._id,
+            status: "approved",
+
+            ...dates
+
+        }).session(session);
+
+        if (booked) {
+            throw new ApiError(
+                409,
+                "Property is already booked for these dates"
+            );
+        }
+
+        // 9. Check duplicate tenant requests
+
+        const exist = await Booking.exists({
+
+            tenant: req.user._id,
+            property: prop._id,
+
+            status: {
+                $in: ["pending", "approved"]
+            },
+
+            ...dates
+
+        }).session(session);
+
+        if (exist) {
+            throw new ApiError(
+                409,
+                "You already have a booking for these dates"
+            );
+        }
+
+        // 10. Create booking
+
+        book = new Booking({
+
+            tenant: req.user._id,
+            owner: prop.owner,
+            property: prop._id,
+
+            startDate: start,
+            endDate: end,
+
+            monthlyRent: prop.rent,
+            securityDeposit: prop.securityDeposit,
+
+            occupants,
+            message: message.trim(),
+
+            status: "pending"
+        });
+
+        await book.save({ session });
+
     });
 
-    if (booked) {
-        throw new ApiError(
-            409,
-            "Property is already booked for these dates"
-        );
-    }
+} finally {
 
-    // 9. Check duplicate tenant request
-
-    const exist = await Booking.exists({
-        tenant: req.user._id,
-        property: prop._id,
-        status: {
-            $in: ["pending", "approved"]
-        },
-        ...dates
-    });
-
-    if (exist) {
-        throw new ApiError(
-            409,
-            "You already have a booking for these dates"
-        );
-    }
-
-    // 10. Create booking
-
-    const book = await Booking.create({
-
-        tenant: req.user._id,
-        owner: prop.owner,
-        property: prop._id,
-
-        startDate: start,
-        endDate: end,
-
-        monthlyRent: prop.rent,
-        securityDeposit: prop.securityDeposit,
-
-        occupants,
-        message: message.trim(),
-
-        status: "pending"
-    });
+    await session.endSession();
+}
 
     return res.status(201).json(
         new ApiResponse(

@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import propertyRouter from "./routes/property.routes.js";
 import userRouter from "./routes/user.routes.js";
 import bookingRouter from "./routes/booking.routes.js";
+import adminRouter from "./routes/admin.routes.js";
 
 import {
     errorHandler,
@@ -34,6 +35,7 @@ app.use(cookieParser());
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/properties", propertyRouter);
 app.use("/api/v1/bookings", bookingRouter);
+app.use("/api/v1/admin", adminRouter);
 
 // Handle unknown routes
 
