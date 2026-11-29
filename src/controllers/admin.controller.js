@@ -763,6 +763,226 @@ const rejectProperty = asyncHandler(async (req, res) => {
     );
 });
 
+const readFilterDate = (val, field) => {
+
+    if (
+        typeof val !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(val)
+    ) {
+        throw new ApiError(
+            400,
+            `Invalid ${field}. Use YYYY-MM-DD`
+        );
+    }
+
+    const date = new Date(
+        `${val}T00:00:00.000Z`
+    );
+
+    if (
+        !Number.isFinite(date.getTime()) ||
+        date.toISOString().slice(0, 10) !== val
+    ) {
+        throw new ApiError(
+            400,
+            `Invalid ${field}`
+        );
+    }
+
+    return date;
+};
+
+
+const getAllAdminBookings = asyncHandler(async (req, res) => {
+
+    const {
+        status,
+        tenantId,
+        ownerId,
+        propertyId,
+        fromDate,
+        toDate
+    } = req.query;
+
+    // 1. Validate query parameters
+
+    const vals = [
+        status,
+        tenantId,
+        ownerId,
+        propertyId,
+        fromDate,
+        toDate
+    ];
+
+    if (
+        vals.some(
+            val => val !== undefined &&
+            typeof val !== "string"
+        )
+    ) {
+        throw new ApiError(
+            400,
+            "Invalid query parameters"
+        );
+    }
+
+    const { pnum, lmt, skip } =
+        getPagination(req.query);
+
+    const filter = {};
+
+    // 2. Filter by booking status
+
+    if (status !== undefined) {
+
+        const stat = status.trim().toLowerCase();
+
+        const types = [
+            "pending",
+            "approved",
+            "rejected",
+            "cancelled",
+            "completed"
+        ];
+
+        if (!types.includes(stat)) {
+            throw new ApiError(
+                400,
+                "Invalid booking status"
+            );
+        }
+
+        filter.status = stat;
+    }
+
+    // 3. Filter by tenant, owner and property
+
+    const ids = {
+        tenant: tenantId,
+        owner: ownerId,
+        property: propertyId
+    };
+
+    for (const [key, val] of Object.entries(ids)) {
+
+        if (val === undefined) {
+            continue;
+        }
+
+        if (!mongoose.isObjectIdOrHexString(val)) {
+            throw new ApiError(
+                400,
+                `Invalid ${key} ID`
+            );
+        }
+
+        filter[key] = val;
+    }
+
+    // 4. Validate rental date range
+
+    const from = fromDate !== undefined
+        ? readFilterDate(fromDate, "fromDate")
+        : null;
+
+    const to = toDate !== undefined
+        ? readFilterDate(toDate, "toDate")
+        : null;
+
+    if (from && to && from >= to) {
+        throw new ApiError(
+            400,
+            "toDate must be after fromDate"
+        );
+    }
+
+    // 5. Find bookings overlapping date range
+
+    if (from) {
+        filter.endDate = {
+            $gt: from
+        };
+    }
+
+    if (to) {
+        filter.startDate = {
+            $lt: to
+        };
+    }
+
+    // 6. Fetch bookings
+
+    const [books, total] = await Promise.all([
+
+        Booking.find(filter)
+
+            .populate({
+                path: "tenant",
+                select: `
+                    fullname username email
+                    phone avtar isBlocked
+                `
+            })
+
+            .populate({
+                path: "owner",
+                select: `
+                    fullname username email
+                    phone avtar isBlocked
+                `
+            })
+
+            .populate({
+                path: "property",
+                select: `
+                    title propertyType address
+                    images.url rent capacity
+                    status isAvailable
+                `
+            })
+
+            .populate({
+                path: "cancelledBy",
+                select: "fullname username role"
+            })
+
+            .select("-__v")
+
+            .sort({
+                createdAt: -1,
+                _id: -1
+            })
+
+            .skip(skip)
+            .limit(lmt)
+            .lean(),
+
+        Booking.countDocuments(filter)
+    ]);
+
+    const pages = Math.ceil(total / lmt);
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                bookings: books,
+
+                pagination: {
+                    totalBookings: total,
+                    totalPages: pages,
+                    currentPage: pnum,
+                    limit: lmt,
+                    hasNextPage: pnum < pages,
+                    hasPrevPage: pnum > 1
+                }
+            },
+            "All bookings fetched successfully"
+        )
+    );
+});
+
 
 
 export {
@@ -771,5 +991,6 @@ export {
     getAllAdminProperties,
     updateUserStatus,
     approveProperty,
-    rejectProperty
+    rejectProperty,
+    getAllAdminBookings
 };

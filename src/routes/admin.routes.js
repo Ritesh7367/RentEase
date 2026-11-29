@@ -55,5 +55,9 @@ router.route("/properties/:propertyId/reject").patch(
     rejectProperty
 );
 
+router.route("/bookings").get(
+    getAllAdminBookings
+);
+
 
 export default router;
