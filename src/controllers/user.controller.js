@@ -207,11 +207,15 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
 
     const user = await User.findById(decodedToken._id);
 
-    if (!user || user.isBlocked) {
-        throw new ApiError(401, "Account unavailable");
+    if (!user) {
+    throw new ApiError(401, "Invalid refresh token");
     }
 
-    if (incomingToken !== user.refreshToken) {
+    if (user.isBlocked) {
+        throw new ApiError(403, "User account is blocked");
+    }
+
+    if (incomingToken !== user?.refreshToken) {
         throw new ApiError(401, "Invalid refresh token");
     }
 

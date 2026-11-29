@@ -3,7 +3,8 @@ import { Router } from "express";
 
 import {
     getDashboardStats,
-    getAllUsers
+    getAllUsers,
+    updateUserStatus
 } from "../controllers/admin.controller.js";
 
 import {
@@ -33,6 +34,10 @@ router.route("/dashboard").get(
 
 router.route("/users").get(
     getAllUsers
+);
+
+router.route("/users/:userId/status").patch(
+    updateUserStatus
 );
 
 
