@@ -6,6 +6,8 @@ import propertyRouter from "./routes/property.routes.js";
 import userRouter from "./routes/user.routes.js";
 import bookingRouter from "./routes/booking.routes.js";
 import adminRouter from "./routes/admin.routes.js";
+import reviewRouter from "./routes/review.routes.js"
+import conversationRouter from "./routes/conversation.routes.js";
 
 import {
     errorHandler,
@@ -36,6 +38,8 @@ app.use("/api/v1/users", userRouter);
 app.use("/api/v1/properties", propertyRouter);
 app.use("/api/v1/bookings", bookingRouter);
 app.use("/api/v1/admin", adminRouter);
+app.use("/api/v1/reviews",reviewRouter);
+app.use("/api/v1/conversations", conversationRouter);
 
 // Handle unknown routes
 

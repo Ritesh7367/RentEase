@@ -5,6 +5,7 @@ import { Booking } from "../models/booking.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/apierror.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
+import { Review } from "../models/review.model.js";
 
 const getDashboardStats = asyncHandler(async (req, res) => {
 
@@ -984,6 +985,285 @@ const getAllAdminBookings = asyncHandler(async (req, res) => {
 });
 
 
+const getAllAdminReviews = asyncHandler(async (req, res) => {
+
+    const {
+        isHidden,
+        rating,
+        tenantId,
+        propertyId
+    } = req.query;
+
+    // 1. Validate query parameters
+
+    const vals = [
+        isHidden,
+        rating,
+        tenantId,
+        propertyId
+    ];
+
+    if (vals.some(
+        val => val !== undefined &&
+        typeof val !== "string"
+    )) {
+        throw new ApiError(
+            400,
+            "Invalid query parameters"
+        );
+    }
+
+    const { pnum, lmt, skip } =
+        getPagination(req.query);
+
+    const filter = {};
+
+    // 2. Filter by visibility
+
+    if (isHidden !== undefined) {
+
+        if (!["true", "false"].includes(isHidden)) {
+            throw new ApiError(
+                400,
+                "Invalid visibility filter"
+            );
+        }
+
+        filter.isHidden = isHidden === "true";
+    }
+
+    // 3. Filter by rating
+
+    if (rating !== undefined) {
+
+        if (!/^[1-5]$/.test(rating)) {
+            throw new ApiError(
+                400,
+                "Rating must be between 1 and 5"
+            );
+        }
+
+        filter.rating = Number(rating);
+    }
+
+    // 4. Filter by tenant and property
+
+    const ids = {
+        tenant: tenantId,
+        property: propertyId
+    };
+
+    for (const [key, val] of Object.entries(ids)) {
+
+        if (val === undefined) {
+            continue;
+        }
+
+        if (!mongoose.isObjectIdOrHexString(val)) {
+            throw new ApiError(
+                400,
+                `Invalid ${key} ID`
+            );
+        }
+
+        filter[key] = val;
+    }
+
+    // 5. Fetch reviews
+
+    const [reviews, total] = await Promise.all([
+
+        Review.find(filter)
+
+            .populate({
+                path: "tenant",
+                select: `
+                    fullname username email
+                    avtar isBlocked
+                `
+            })
+
+            .populate({
+                path: "property",
+                select: `
+                    title propertyType address
+                    status images.url
+                `
+            })
+
+            .populate({
+                path: "booking",
+                select: "status startDate endDate"
+            })
+
+            .populate({
+                path: "hiddenBy",
+                select: "fullname username"
+            })
+
+            .select("-__v")
+
+            .sort({
+                createdAt: -1,
+                _id: -1
+            })
+
+            .skip(skip)
+            .limit(lmt)
+            .lean(),
+
+        Review.countDocuments(filter)
+    ]);
+
+    const pages = Math.ceil(total / lmt);
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                reviews,
+
+                pagination: {
+                    totalReviews: total,
+                    totalPages: pages,
+                    currentPage: pnum,
+                    limit: lmt,
+                    hasNextPage: pnum < pages,
+                    hasPrevPage: pnum > 1
+                }
+            },
+            "All reviews fetched successfully"
+        )
+    );
+});
+
+const getAdminReview = async (rid) => {
+
+    if (!mongoose.isObjectIdOrHexString(rid)) {
+        throw new ApiError(
+            400,
+            "Invalid review ID"
+        );
+    }
+
+    const review = await Review.findById(rid);
+
+    if (!review) {
+        throw new ApiError(
+            404,
+            "Review not found"
+        );
+    }
+
+    return review;
+};
+
+
+const hideReview = asyncHandler(async (req, res) => {
+
+    const { reviewId } = req.params;
+
+    const { hiddenReason } = req.body || {};
+
+    // 1. Validate moderation reason
+
+    if (
+        typeof hiddenReason !== "string" ||
+        !hiddenReason.trim() ||
+        hiddenReason.trim().length > 500
+    ) {
+        throw new ApiError(
+            400,
+            "Hidden reason must contain 1 to 500 characters"
+        );
+    }
+
+    // 2. Find review
+
+    const review = await getAdminReview(reviewId);
+
+    if (review.isHidden) {
+        throw new ApiError(
+            409,
+            "Review is already hidden"
+        );
+    }
+
+    // 3. Hide review
+
+    review.isHidden = true;
+
+    review.hiddenReason = hiddenReason.trim();
+
+    review.hiddenBy = req.user._id;
+
+    review.hiddenAt = new Date();
+
+    await review.save();
+
+    // 4. Send response
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                _id: review._id,
+                isHidden: review.isHidden,
+                hiddenReason: review.hiddenReason,
+                hiddenBy: review.hiddenBy,
+                hiddenAt: review.hiddenAt
+            },
+            "Review hidden successfully"
+        )
+    );
+});
+
+
+const restoreReview = asyncHandler(async (req, res) => {
+
+    const { reviewId } = req.params;
+
+    // 1. Find review
+
+    const review = await getAdminReview(reviewId);
+
+    if (!review.isHidden) {
+        throw new ApiError(
+            409,
+            "Review is already visible"
+        );
+    }
+
+    // 2. Restore visibility
+
+    review.isHidden = false;
+
+    review.hiddenReason = "";
+
+    review.hiddenBy = undefined;
+
+    review.hiddenAt = undefined;
+
+    await review.save();
+
+    // 3. Send response
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                _id: review._id,
+                isHidden: review.isHidden,
+                rating: review.rating,
+                comment: review.comment
+            },
+            "Review restored successfully"
+        )
+    );
+});
+
+
+
 
 export {
     getDashboardStats,
@@ -992,5 +1272,8 @@ export {
     updateUserStatus,
     approveProperty,
     rejectProperty,
-    getAllAdminBookings
+    getAllAdminBookings,
+    getAllAdminReviews,
+    hideReview,
+    restoreReview
 };

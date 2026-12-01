@@ -8,7 +8,10 @@ import {
     getAllAdminProperties,
     approveProperty,
     rejectProperty,
-    getAllAdminBookings
+    getAllAdminBookings,
+    getAllAdminReviews,
+    hideReview,
+    restoreReview
 } from "../controllers/admin.controller.js";
 
 import {
@@ -58,6 +61,18 @@ router.route("/properties/:propertyId/reject").patch(
 
 router.route("/bookings").get(
     getAllAdminBookings
+);
+
+router.route("/reviews").get(
+    getAllAdminReviews
+);
+
+router.route("/reviews/:reviewId/hide").patch(
+    hideReview
+);
+
+router.route("/reviews/:reviewId/restore").patch(
+    restoreReview
 );
 
 
