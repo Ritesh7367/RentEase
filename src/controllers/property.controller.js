@@ -2,10 +2,12 @@ import mongoose from "mongoose";
 import fs from "node:fs/promises";
 import { Booking } from "../models/booking.model.js";
 import { Property } from "../models/property.model.js";
+import { Conversation } from "../models/conversation.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/apierror.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { uploadOnCloudinary, deleteFromCloudinary } from "../utils/cloudinary.js";
+
 
 // Helper functions
 
@@ -1227,6 +1229,19 @@ try {
             throw new ApiError(
                 409,
                 "Cannot delete property with booking history. Mark it unavailable instead."
+            );
+        }
+
+        // Check conversation history
+        
+        const chat = await Conversation.exists({
+            property: prop._id
+        }).session(session);
+
+        if (chat) {
+            throw new ApiError(
+                409,
+                "Cannot delete property with conversation history. Mark it unavailable instead."
             );
         }
 

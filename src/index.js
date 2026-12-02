@@ -1,7 +1,7 @@
 
 import dotenv from "dotenv";
 import connectDB from "./db/db.js";
-import { app } from "./app.js";
+import { server } from "./app.js";
 dotenv.config()
 
 
@@ -9,7 +9,7 @@ dotenv.config()
 
 connectDB()
 .then(()=>{
-    app.listen(process.env.PORT || 8000,()=>{
+    server.listen(process.env.PORT || 8000,()=>{
         console.log(`server is starting on on port ${process.env.PORT}`)
     })
 })

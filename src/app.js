@@ -8,13 +8,21 @@ import bookingRouter from "./routes/booking.routes.js";
 import adminRouter from "./routes/admin.routes.js";
 import reviewRouter from "./routes/review.routes.js"
 import conversationRouter from "./routes/conversation.routes.js";
-
+import messageRouter from "./routes/message.routes.js";
+//making socket server
+import { createServer } from "node:http";
+import { initializeSocket } from "./socket/socket.js";
+// Import error handling middleware
 import {
     errorHandler,
     notFound
 } from "./middlewares/error.middleware.js";
 
+// Create an Express application
 const app = express();
+const server = createServer(app);
+
+initializeSocket(server);
 
 app.use(cors({
     origin: process.env.CORS_ORIGIN,
@@ -40,6 +48,7 @@ app.use("/api/v1/bookings", bookingRouter);
 app.use("/api/v1/admin", adminRouter);
 app.use("/api/v1/reviews",reviewRouter);
 app.use("/api/v1/conversations", conversationRouter);
+app.use("/api/v1/messages",messageRouter);  
 
 // Handle unknown routes
 
@@ -49,4 +58,4 @@ app.use(notFound);
 
 app.use(errorHandler);
 
-export { app };
+export { app , server};

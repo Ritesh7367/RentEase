@@ -77,6 +77,10 @@ conversationSchema.index({
     _id: -1
 });
 
+conversationSchema.index({
+    property: 1
+});
+
 
 export const Conversation = mongoose.model(
     "Conversation",
