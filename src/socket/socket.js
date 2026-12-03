@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 import { verifySocketJWT } from "../middlewares/socketAuth.middleware.js";
 import { Conversation } from "../models/conversation.model.js";
 import { User } from "../models/user.model.js";
-import { saveMessage ,markMessagesAsread,getUserConversation } from "../services/message.service.js";
+import { saveMessage ,markMessagesAsRead,getUserConversation } from "../services/message.service.js";
 import { socketRateLimit } from "../middlewares/socketRate.middleware.js";
 
 let io;

@@ -1233,7 +1233,7 @@ try {
         }
 
         // Check conversation history
-        
+
         const chat = await Conversation.exists({
             property: prop._id
         }).session(session);
@@ -1287,6 +1287,425 @@ try {
 
 
 
+const getNearbyProperties = asyncHandler(async (req, res) => {
+
+    const {
+        latitude,
+        longitude,
+        radius = "5",
+        minRent,
+        maxRent,
+        propertyType,
+        furnishing,
+        amenities,
+        capacity,
+        page = "1",
+        limit = "10"
+    } = req.query;
+
+    // 1. Validate query parameters
+
+    const params = [
+        latitude,
+        longitude,
+        radius,
+        minRent,
+        maxRent,
+        propertyType,
+        furnishing,
+        amenities,
+        capacity,
+        page,
+        limit
+    ];
+
+    if (params.some(val =>
+        val !== undefined &&
+        typeof val !== "string"
+    )) {
+        throw new ApiError(
+            400,
+            "Invalid query parameters"
+        );
+    }
+
+    // 2. Validate coordinates
+
+    const lat = readNumber(latitude, "latitude");
+
+    const lng = readNumber(longitude, "longitude");
+
+    if (
+        lat < -90 || lat > 90 ||
+        lng < -180 || lng > 180
+    ) {
+        throw new ApiError(
+            400,
+            "Invalid location coordinates"
+        );
+    }
+
+    // 3. Validate search radius
+
+    const dist = readNumber(radius, "radius");
+
+    if (dist <= 0 || dist > 50) {
+
+        throw new ApiError(
+            400,
+            "Radius must be between 0 and 50 km"
+        );
+    }
+
+    // 4. Basic property filters
+
+    const filter = {
+        status: "approved",
+        isAvailable: true
+    };
+
+    // 5. Rent filter
+
+    if (
+        minRent !== undefined ||
+        maxRent !== undefined
+    ) {
+
+        filter.rent = {};
+
+        if (minRent !== undefined) {
+
+            const min = readNumber(
+                minRent,
+                "minRent"
+            );
+
+            if (min < 0) {
+                throw new ApiError(
+                    400,
+                    "Invalid minimum rent"
+                );
+            }
+
+            filter.rent.$gte = min;
+        }
+
+        if (maxRent !== undefined) {
+
+            const max = readNumber(
+                maxRent,
+                "maxRent"
+            );
+
+            if (max < 0) {
+                throw new ApiError(
+                    400,
+                    "Invalid maximum rent"
+                );
+            }
+
+            filter.rent.$lte = max;
+        }
+
+        if (
+            filter.rent.$gte !== undefined &&
+            filter.rent.$lte !== undefined &&
+            filter.rent.$gte > filter.rent.$lte
+        ) {
+            throw new ApiError(
+                400,
+                "Minimum rent cannot exceed maximum rent"
+            );
+        }
+    }
+
+    // 6. Property type filter
+
+    if (propertyType !== undefined) {
+
+        const type = propertyType
+            .trim()
+            .toLowerCase();
+
+        const types = [
+            "room",
+            "pg",
+            "flat",
+            "hostel",
+            "house"
+        ];
+
+        if (!types.includes(type)) {
+
+            throw new ApiError(
+                400,
+                "Invalid property type"
+            );
+        }
+
+        filter.propertyType = type;
+    }
+
+    // 7. Furnishing filter
+
+    if (furnishing !== undefined) {
+
+        const furn = furnishing
+            .trim()
+            .toLowerCase();
+
+        const types = [
+            "furnished",
+            "semi-furnished",
+            "unfurnished"
+        ];
+
+        if (!types.includes(furn)) {
+
+            throw new ApiError(
+                400,
+                "Invalid furnishing type"
+            );
+        }
+
+        filter.furnishing = furn;
+    }
+
+    // 8. Amenities filter
+
+    if (amenities !== undefined) {
+
+        const items = amenities
+            .split(",")
+            .map(val => val.trim().toLowerCase())
+            .filter(Boolean);
+
+        if (items.length > 0) {
+
+            filter.amenities = {
+                $all: [...new Set(items)]
+            };
+        }
+    }
+
+    // 9. Capacity filter
+
+    if (capacity !== undefined) {
+
+        const cap = readNumber(
+            capacity,
+            "capacity"
+        );
+
+        if (!Number.isSafeInteger(cap) || cap < 1) {
+
+            throw new ApiError(
+                400,
+                "Invalid capacity"
+            );
+        }
+
+        filter.capacity = {
+            $gte: cap
+        };
+    }
+
+    // 10. Pagination
+
+    const pnum = readNumber(page, "page");
+
+    const lmt = readNumber(limit, "limit");
+
+    if (
+        !Number.isSafeInteger(pnum) ||
+        !Number.isSafeInteger(lmt) ||
+        pnum < 1 ||
+        lmt < 1 ||
+        lmt > 50
+    ) {
+        throw new ApiError(
+            400,
+            "Invalid pagination parameters"
+        );
+    }
+
+    const skip = (pnum - 1) * lmt;
+
+    if (!Number.isSafeInteger(skip)) {
+
+        throw new ApiError(
+            400,
+            "Page number too large"
+        );
+    }
+
+    // 11. Geospatial aggregation
+
+    const result = await Property.aggregate([
+
+        {
+            $geoNear: {
+
+                near: {
+                    type: "Point",
+                    coordinates: [lng, lat]
+                },
+
+                key: "location",
+
+                distanceField: "distance",
+
+                maxDistance: dist * 1000,
+
+                spherical: true,
+
+                query: filter
+            }
+        },
+
+        // Fetch property owner
+
+        {
+            $lookup: {
+                from: "users",
+                localField: "owner",
+                foreignField: "_id",
+                as: "owner"
+            }
+        },
+
+        {
+            $unwind: "$owner"
+        },
+
+        // Exclude blocked owners
+
+        {
+            $match: {
+                "owner.isBlocked": false,
+                "owner.role": "owner"
+            }
+        },
+
+        // Return only public fields
+
+        {
+            $project: {
+                title: 1,
+                description: 1,
+                propertyType: 1,
+                rent: 1,
+                securityDeposit: 1,
+                address: 1,
+                location: 1,
+                "images.url": 1,
+                amenities: 1,
+                furnishing: 1,
+                preferredTenant: 1,
+                capacity: 1,
+                isAvailable: 1,
+                createdAt: 1,
+                updatedAt: 1,
+                distance: 1,
+
+                "owner._id": 1,
+                "owner.fullname": 1,
+                "owner.username": 1,
+                "owner.avtar": 1
+            }
+        },
+
+        // Pagination and total count
+
+        {
+            $facet: {
+
+                properties: [
+
+                    {
+                        $sort: {
+                            distance: 1,
+                            _id: 1
+                        }
+                    },
+
+                    {
+                        $skip: skip
+                    },
+
+                    {
+                        $limit: lmt
+                    },
+
+                    {
+                        $addFields: {
+
+                            distanceKm: {
+                                $round: [
+                                    {
+                                        $divide: [
+                                            "$distance",
+                                            1000
+                                        ]
+                                    },
+                                    2
+                                ]
+                            }
+                        }
+                    },
+
+                    {
+                        $project: {
+                            distance: 0
+                        }
+                    }
+                ],
+
+                totalCount: [
+                    {
+                        $count: "total"
+                    }
+                ]
+            }
+        }
+    ]);
+
+    const data = result[0];
+
+    const total = data.totalCount[0]?.total || 0;
+
+    const pages = Math.ceil(total / lmt);
+
+    // 12. Return response
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                properties: data.properties,
+
+                searchLocation: {
+                    latitude: lat,
+                    longitude: lng,
+                    radiusKm: dist
+                },
+
+                pagination: {
+                    totalProperties: total,
+                    totalPages: pages,
+                    currentPage: pnum,
+                    limit: lmt,
+                    hasNextPage: pnum < pages,
+                    hasPrevPage: pnum > 1
+                }
+            },
+            "Nearby properties fetched successfully"
+        )
+    );
+});
 
 
-export { addProperty, getAllProperties,getSingleProperty, getMyProperties ,updateProperty, deleteProperty};
+
+
+
+export { addProperty, getAllProperties,getSingleProperty, getMyProperties ,updateProperty, deleteProperty,getNearbyProperties};

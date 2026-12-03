@@ -1,6 +1,6 @@
 
 import { Router } from "express";
-import { addProperty,getAllProperties,getSingleProperty,getMyProperties,updateProperty,deleteProperty} from "../controllers/property.controller.js";
+import { addProperty,getAllProperties,getSingleProperty,getMyProperties,updateProperty,deleteProperty,getNearbyProperties} from "../controllers/property.controller.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { authorizeRoles } from "../middlewares/role.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
@@ -11,6 +11,9 @@ const router = Router();
 
 router.route("/").get(getAllProperties);
 
+router.route("/nearby").get(
+    getNearbyProperties
+);
 //secured routes
 
 
@@ -27,6 +30,7 @@ router.route("/add").post(
     addProperty
 );
 
+
 router.route("/:propertyId")
 .get(
     getSingleProperty
@@ -41,6 +45,7 @@ router.route("/:propertyId")
         authorizeRoles("owner"),
         deleteProperty
     );
+
 
 
 
