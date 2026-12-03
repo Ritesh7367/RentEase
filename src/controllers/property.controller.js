@@ -63,6 +63,140 @@ const readNumber = (val, field) => {
 };
 
 
+const getRatingStages = () => {
+
+    return [
+
+        {
+            $lookup: {
+
+                from: "reviews",
+
+                let: {
+                    pid: "$_id"
+                },
+
+                pipeline: [
+
+                    {
+                        $match: {
+
+                            isHidden: false,
+
+                            $expr: {
+                                $eq: [
+                                    "$property",
+                                    "$$pid"
+                                ]
+                            }
+                        }
+                    },
+
+                    {
+                        $group: {
+
+                            _id: null,
+
+                            averageRating: {
+                                $avg: "$rating"
+                            },
+
+                            totalReviews: {
+                                $sum: 1
+                            }
+                        }
+                    }
+                ],
+
+                as: "ratingData"
+            }
+        },
+
+        {
+            $addFields: {
+
+                averageRating: {
+
+                    $round: [
+
+                        {
+                            $ifNull: [
+
+                                {
+                                    $arrayElemAt: [
+                                        "$ratingData.averageRating",
+                                        0
+                                    ]
+                                },
+
+                                0
+                            ]
+                        },
+
+                        1
+                    ]
+                },
+
+                totalReviews: {
+
+                    $ifNull: [
+
+                        {
+                            $arrayElemAt: [
+                                "$ratingData.totalReviews",
+                                0
+                            ]
+                        },
+
+                        0
+                    ]
+                }
+            }
+        },
+
+        {
+            $project: {
+                ratingData: 0
+            }
+        }
+    ];
+};
+
+const getPublicProjection = () => {
+
+    return {
+
+        title: 1,
+        description: 1,
+        propertyType: 1,
+        rent: 1,
+        securityDeposit: 1,
+        address: 1,
+        location: 1,
+
+        "images.url": 1,
+
+        amenities: 1,
+        furnishing: 1,
+        preferredTenant: 1,
+        capacity: 1,
+        isAvailable: 1,
+        status: 1,
+
+        createdAt: 1,
+        updatedAt: 1,
+
+        averageRating: 1,
+        totalReviews: 1,
+
+        "owner._id": 1,
+        "owner.fullname": 1,
+        "owner.username": 1,
+        "owner.avtar": 1
+    };
+};
+
+
 // 1. Add property
 
 const addProperty = asyncHandler(async (req, res) => {
@@ -542,30 +676,33 @@ const getAllProperties = asyncHandler(async (req, res) => {
         },
 
         {
-            $project: {
-                "owner.password": 0,
-                "owner.refreshToken": 0,
-                "owner.email": 0,
-                "owner.phone": 0,
-                "owner.avtarPublicId": 0,
-                "owner.__v": 0,
-                "owner.isBlocked": 0,
-                "images.publicId": 0,
-                __v: 0
-            }
+            $project: getPublicProjection()
         },
 
         {
             $facet: {
 
                 properties: [
-                    { $sort: order },
-                    { $skip: skip },
-                    { $limit: lmt }
+
+                    {
+                        $sort: order
+                    },
+
+                    {
+                        $skip: skip
+                    },
+
+                    {
+                        $limit: lmt
+                    },
+
+                    ...getRatingStages()
                 ],
 
                 totalCount: [
-                    { $count: "total" }
+                    {
+                        $count: "total"
+                    }
                 ]
             }
         }
@@ -636,29 +773,10 @@ const getSingleProperty = asyncHandler(async (req, res) => {
             }
         },
 
+        ...getRatingStages(),
+
         {
-            $project: {
-                title: 1,
-                description: 1,
-                propertyType: 1,
-                rent: 1,
-                securityDeposit: 1,
-                address: 1,
-                location: 1,
-                "images.url": 1,
-                amenities: 1,
-                furnishing: 1,
-                preferredTenant: 1,
-                capacity: 1,
-                isAvailable: 1,
-                status: 1,
-                createdAt: 1,
-                updatedAt: 1,
-                "owner._id": 1,
-                "owner.fullname": 1,
-                "owner.username": 1,
-                "owner.avtar": 1
-            }
+            $project: getPublicProjection()
         }
     ]);
 
@@ -1591,27 +1709,10 @@ const getNearbyProperties = asyncHandler(async (req, res) => {
 
         {
             $project: {
-                title: 1,
-                description: 1,
-                propertyType: 1,
-                rent: 1,
-                securityDeposit: 1,
-                address: 1,
-                location: 1,
-                "images.url": 1,
-                amenities: 1,
-                furnishing: 1,
-                preferredTenant: 1,
-                capacity: 1,
-                isAvailable: 1,
-                createdAt: 1,
-                updatedAt: 1,
-                distance: 1,
 
-                "owner._id": 1,
-                "owner.fullname": 1,
-                "owner.username": 1,
-                "owner.avtar": 1
+                ...getPublicProjection(),
+
+                distance: 1
             }
         },
 
@@ -1636,6 +1737,8 @@ const getNearbyProperties = asyncHandler(async (req, res) => {
                     {
                         $limit: lmt
                     },
+
+                    ...getRatingStages(),
 
                     {
                         $addFields: {
