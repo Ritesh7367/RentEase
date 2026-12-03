@@ -29,6 +29,13 @@ const messageSchema = new Schema({
         maxlength: 2000
     },
 
+    clientMessageId: {
+    type: String,
+    trim: true,
+    maxlength: 100,
+    immutable: true
+    },
+
     isRead: {
         type: Boolean,
         default: false
@@ -72,6 +79,21 @@ messageSchema.index({
     isRead: 1,
     conversation: 1
 });
+
+messageSchema.index(
+    {
+        sender: 1,
+        clientMessageId: 1
+    },
+    {
+        unique: true,
+        partialFilterExpression: {
+            clientMessageId: {
+                $type: "string"
+            }
+        }
+    }
+);
 
 
 export const Message = mongoose.model(

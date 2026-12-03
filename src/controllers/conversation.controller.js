@@ -242,6 +242,46 @@ const getMyConversations = asyncHandler(async (req, res) => {
         Conversation.countDocuments(filter)
     ]);
 
+    const ids = convs.map(conv => conv._id);
+
+    const counts = await Message.aggregate([
+
+        {
+            $match: {
+                conversation: {
+                    $in: ids
+                },
+                receiver: req.user._id,
+                isRead: false
+            }
+        },
+
+        {
+            $group: {
+                _id: "$conversation",
+                count: {
+                    $sum: 1
+                }
+            }
+        }
+    ]);
+
+    const countMap = new Map(
+
+        counts.map(item => [
+            item._id.toString(),
+            item.count
+        ])
+    );
+
+    const chats = convs.map(conv => ({
+
+        ...conv,
+
+        unreadCount:
+            countMap.get(conv._id.toString()) || 0
+    }));
+
     const pages = Math.ceil(total / lmt);
 
     // 3. Send response
@@ -250,7 +290,7 @@ const getMyConversations = asyncHandler(async (req, res) => {
         new ApiResponse(
             200,
             {
-                conversations: convs,
+                conversations: chats,
 
                 pagination: {
                     totalConversations: total,

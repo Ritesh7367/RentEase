@@ -3,7 +3,9 @@ import { Router } from "express";
 
 import {
     sendMessage,
-    getMessages
+    getMessages,
+    markAsRead,
+    getUnreadCount
 } from "../controllers/message.controller.js";
 
 import { verifyJWT } from "../middlewares/auth.middleware.js";
@@ -19,11 +21,23 @@ router.route("/send").post(
     sendMessage
 );
 
+router.route("/unread-count").get(
+    verifyJWT,
+    authorizeRoles("tenant", "owner"),
+    getUnreadCount
+);
+
 
 router.route("/:conversationId").get(
     verifyJWT,
     authorizeRoles("tenant", "owner"),
     getMessages
+);
+
+router.route("/:conversationId/read").patch(
+    verifyJWT,
+    authorizeRoles("tenant", "owner"),
+    markAsRead
 );
 
 

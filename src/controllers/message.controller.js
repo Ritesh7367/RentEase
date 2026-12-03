@@ -5,189 +5,51 @@ import { User } from "../models/user.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/apierror.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
+import {
+    getUserConversation,
+    saveMessage,
+    markMessagesAsRead
+} from "../services/message.service.js";
 
-const getUserConversation = async (
-    cid,
-    user,
-    session = null
-) => {
-
-    if (!mongoose.isObjectIdOrHexString(cid)) {
-        throw new ApiError(
-            400,
-            "Invalid conversation ID"
-        );
-    }
-
-    const filter = {
-        _id: cid
-    };
-
-    if (user.role === "tenant") {
-
-        filter.tenant = user._id;
-
-    } else if (user.role === "owner") {
-
-        filter.owner = user._id;
-
-    } else {
-
-        throw new ApiError(
-            403,
-            "You cannot access conversations"
-        );
-    }
-
-    const conv = await Conversation.findOne(filter)
-        .session(session);
-
-    if (!conv) {
-        throw new ApiError(
-            404,
-            "Conversation not found"
-        );
-    }
-
-    return conv;
-};
-
+import {
+    broadcastMessage,
+    broadcastReadReceipt
+} from "../socket/socket.js";
 
 
 const sendMessage = asyncHandler(async (req, res) => {
 
-    const {
-        conversationId,
-        content
-    } = req.body || {};
+    const result = await saveMessage(
+        req.user,
+        req.body
+    );
 
-    // 1. Validate conversation ID
+    if (result.created) {
 
-    if (!mongoose.isObjectIdOrHexString(conversationId)) {
-        throw new ApiError(
-            400,
-            "Invalid conversation ID"
-        );
-    }
+        try {
 
-    // 2. Validate message content
-
-    if (
-        typeof content !== "string" ||
-        !content.trim() ||
-        content.trim().length > 2000
-    ) {
-        throw new ApiError(
-            400,
-            "Message must contain 1 to 2000 characters"
-        );
-    }
-
-    const session = await mongoose.startSession();
-
-    let msg;
-
-    try {
-
-        await session.withTransaction(async () => {
-
-            // 3. Verify conversation membership
-
-            const conv = await getUserConversation(
-                conversationId,
-                req.user,
-                session
+            await broadcastMessage(
+                result.message
             );
 
-            // 4. Determine receiver
+        } catch (error) {
 
-            const isTenant = conv.tenant.equals(
-                req.user._id
+            console.error(
+                "Broadcast failed:",
+                error.message
             );
-
-            const receiver = isTenant
-                ? conv.owner
-                : conv.tenant;
-
-            // 5. Verify active participants
-
-            const senderUser = await User.findOne({
-                _id: req.user._id,
-                role: req.user.role,
-                isBlocked: false
-            })
-            .session(session)
-            .select("_id");
-
-            if (!senderUser) {
-                throw new ApiError(
-                    403,
-                    "Your account is unavailable"
-                );
-            }
-
-            const receiverUser = await User.findOne({
-                _id: receiver,
-                role: isTenant ? "owner" : "tenant",
-                isBlocked: false
-            })
-            .session(session)
-            .select("_id");
-
-            if (!receiverUser) {
-                throw new ApiError(
-                    409,
-                    "Receiver account is unavailable"
-                );
-            }
-
-            // 6. Create message
-
-            msg = new Message({
-
-                conversation: conv._id,
-
-                sender: req.user._id,
-
-                receiver,
-
-                content: content.trim(),
-
-                isRead: false
-            });
-
-            await msg.save({ session });
-
-            // 7. Update conversation
-
-            conv.lastMessage = msg._id;
-
-            conv.lastMessageAt = msg.createdAt;
-
-            await conv.save({ session });
-        });
-
-    } finally {
-
-        await session.endSession();
+        }
     }
 
-    // 8. Send response
+    const status = result.created ? 201 : 200;
 
-    return res.status(201).json(
+    return res.status(status).json(
         new ApiResponse(
-            201,
-            {
-                _id: msg._id,
-                conversation: msg.conversation,
-                sender: msg.sender,
-                receiver: msg.receiver,
-                content: msg.content,
-                isRead: msg.isRead,
-                readAt: msg.readAt,
-                createdAt: msg.createdAt
-            },
-            "Message sent successfully"
+            status,
+            result.message,
+            result.created
+                ? "Message sent successfully"
+                : "Message already exists"
         )
     );
 });
@@ -310,7 +172,65 @@ const getMessages = asyncHandler(async (req, res) => {
     );
 });
 
+const markAsRead = asyncHandler(async (req, res) => {
+
+    const { conversationId } = req.params;
+
+    const { lastMessageId } = req.body || {};
+
+    const result = await markMessagesAsRead(
+        req.user,
+        {
+            conversationId,
+            lastMessageId
+        }
+    );
+
+    if (result.modifiedCount > 0) {
+
+        try {
+
+            await broadcastReadReceipt(result);
+
+        } catch (error) {
+
+            console.error(
+                "Read receipt broadcast failed:",
+                error.message
+            );
+        }
+    }
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            result,
+            "Messages marked as read"
+        )
+    );
+});
+
+const getUnreadCount = asyncHandler(async (req, res) => {
+
+    const total = await Message.countDocuments({
+        receiver: req.user._id,
+        isRead: false
+    });
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                totalUnreadMessages: total
+            },
+            "Unread message count fetched successfully"
+        )
+    );
+});
+
 export {
     sendMessage,
-    getMessages
+    getMessages,
+    markAsRead,
+    getUnreadCount
 };

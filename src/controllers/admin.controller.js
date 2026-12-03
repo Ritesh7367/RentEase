@@ -6,6 +6,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/apierror.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { Review } from "../models/review.model.js";
+import { getIO } from "../socket/socket.js";
 
 const getDashboardStats = asyncHandler(async (req, res) => {
 
@@ -461,6 +462,23 @@ const updateUserStatus = asyncHandler(async (req, res) => {
         );
     }
 
+    if (isBlocked) {
+
+        try {
+
+            getIO()
+                .in(`user:${userId}`)
+                .disconnectSockets(true);
+
+        } catch (error) {
+
+            console.error(
+                "Socket disconnection failed:",
+                error.message
+            );
+        }
+    }
+    
     return res.status(200).json(
         new ApiResponse(
             200,
