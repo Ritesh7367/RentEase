@@ -115,20 +115,36 @@ const errorHandler = (err, req, res, next) => {
         );
     }
 
+  
     const status = error.statuscode || error.statusCode || 500;
 
     if (status >= 500) {
         console.error(err);
     }
 
+    const isProd = process.env.NODE_ENV === "production";
+
+    const hideDetails = isProd && status >= 500;
+
+    const message = error.message || "Something went wrong";
+
     return res.status(status).json({
+
         statusCode: status,
+
         success: false,
-        message: error.message,
+
+        message: hideDetails
+            ? "Internal server error"
+            : message,
+
         data: null,
-        errors: error.errors || []
+
+        errors: hideDetails
+            ? []
+            : (Array.isArray(error.errors) ? error.errors : [])
     });
-};
+}
 
 const notFound = (req, res, next) => {
 

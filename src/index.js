@@ -2,10 +2,9 @@
 import dotenv from "dotenv";
 import connectDB from "./db/db.js";
 import { server } from "./app.js";
-dotenv.config()
-
-
-
+import { validateEnv } from "./utils/validateEnv.js";
+dotenv.config();
+validateEnv();
 
 connectDB()
 .then(()=>{
@@ -17,25 +16,3 @@ connectDB()
     console.log("MONGODB connection failed",err
     )
 })
-
-
-// import express from "express";
-
-// const app=express();
-
-// (async ()=>{
-//     try {
-//        await mongoose.connect(`${process.env.MONGODB_URI}/${DB_NAME}`)
-//        app.on("error",(error)=>{
-//         console.log("ERROR:",error);
-//         throw error
-//        })
-
-//        app.listen(process.env.PORT,()=>{
-//         console.log(`app is listening on port ${process.env.PORT}`);
-//        })
-//     } catch (error) {
-//         console.error("ERROR:",error)
-//         throw error
-//     }
-// })()

@@ -2,6 +2,7 @@
 import mongoose, { Schema } from "mongoose";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
+import { randomUUID } from "node:crypto";
 
 const Userschema = new Schema(
     {
@@ -99,7 +100,8 @@ Userschema.methods.generateAccessToken = function () {
 Userschema.methods.generateRefreshToken = function () {
     return jwt.sign(
         {
-            _id: this._id
+            _id: this._id,
+            jti: randomUUID()
         },
         process.env.REFRESH_TOKEN_SECRET,
         {

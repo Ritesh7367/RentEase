@@ -12,6 +12,9 @@ import messageRouter from "./routes/message.routes.js";
 //making socket server
 import { createServer } from "node:http";
 import { initializeSocket } from "./socket/socket.js";
+// Import security middleware
+import helmet from "helmet";
+import { apiLimiter } from "./middlewares/rateLimit.middleware.js";
 // Import error handling middleware
 import {
     errorHandler,
@@ -22,12 +25,18 @@ import {
 const app = express();
 const server = createServer(app);
 
+app.disable("x-powered-by");
+
+app.use(helmet());
+
 initializeSocket(server);
 
 app.use(cors({
     origin: process.env.CORS_ORIGIN,
     credentials: true
 }));
+
+app.use("/api/v1", apiLimiter);
 
 app.use(express.json({
     limit: "16kb"

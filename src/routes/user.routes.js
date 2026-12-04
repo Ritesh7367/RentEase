@@ -12,6 +12,13 @@ import {
     updateUserAvtar
 } from "../controllers/user.controller.js";
 
+import {
+    loginLimiter,
+    registerLimiter,
+    refreshLimiter,
+    passwordLimiter
+} from "../middlewares/rateLimit.middleware.js";
+
 import { upload } from "../middlewares/multer.middleware.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { authorizeRoles } from "../middlewares/role.middleware.js";
@@ -20,11 +27,11 @@ const router = Router();
 
 // Public routes
 
-router.route("/register").post(registerUser);
+router.route("/register").post(registerLimiter, registerUser);
 
-router.route("/login").post(loginUser);
+router.route("/login").post(loginLimiter, loginUser);
 
-router.route("/refreshtoken").post(refreshAccessToken);
+router.route("/refreshtoken").post(refreshLimiter, refreshAccessToken);
 
 
 // Secured routes
@@ -36,6 +43,7 @@ router.route("/logout").post(
 
 router.route("/changepassword").post(
     verifyJWT,
+    passwordLimiter,
     changePassword
 );
 

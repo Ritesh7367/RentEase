@@ -8,6 +8,8 @@ import {
     getUnreadCount
 } from "../controllers/message.controller.js";
 
+import { messageLimiter } from "../middlewares/rateLimit.middleware.js";
+
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
 import { authorizeRoles } from "../middlewares/role.middleware.js";
@@ -18,6 +20,7 @@ const router = Router();
 router.route("/send").post(
     verifyJWT,
     authorizeRoles("tenant", "owner"),
+    messageLimiter,
     sendMessage
 );
 
