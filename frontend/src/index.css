@@ -1,0 +1,175 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  font:
+    500 15px/1.55 "Plus Jakarta Sans Variable",
+    Arial,
+    sans-serif;
+  color: #152840;
+  background: #f8faff;
+  --blue: #2456df;
+  --muted: #607087;
+  --line: #dfe6f0;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+a {
+  text-decoration: none;
+  color: var(--blue);
+  font-weight: 700;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 11px 14px;
+  min-width: 0;
+}
+button,
+select {
+  cursor: pointer;
+}
+button,
+.primary,
+.row,
+.actions,
+.account,
+.brand,
+.tags,
+.features,
+.features span,
+.place,
+.tools,
+.filters,
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+button,
+.primary {
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  transition: background 0.2s;
+}
+button:hover {
+  background: #eff4ff;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.primary {
+  border: 0;
+  background: var(--blue);
+  color: white;
+  padding: 13px 21px;
+  border-radius: 12px;
+}
+.primary:hover {
+  background: #153faa;
+}
+svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.9;
+}
+h1,
+h2 {
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: clamp(28px, 3vw, 42px);
+  margin-bottom: 24px;
+}
+h2 {
+  font-size: clamp(20px, 2vw, 26px);
+}
+p,
+small {
+  color: var(--muted);
+}
+p {
+  margin: 10px 0;
+}
+p:empty {
+  display: none;
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  min-width: 0;
+}
+input,
+textarea,
+select {
+  font-weight: 500;
+  width: 100%;
+  font-size: 15px;
+}
+input[type="checkbox"] {
+  width: auto;
+}
+textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+form {
+  display: grid;
+  gap: 16px;
+  margin: 22px 0;
+}
+img {
+  display: block;
+  max-width: 100%;
+  object-fit: cover;
+}
+:focus-visible {
+  outline: 3px solid #84aaff;
+  outline-offset: 2px;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog {
+  padding: 0;
+  border: none;
+  border-radius: 20px;
+  width: min(610px, 94%);
+  max-height: 90dvh;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #0c193c85;
+  backdrop-filter: blur(4px);
+}
+dialog section {
+  padding: 26px;
+}
+dialog .row {
+  justify-content: space-between;
+}
+dialog label.row {
+  justify-content: start;
+}
+dialog form {
+  margin-bottom: 0;
+}
