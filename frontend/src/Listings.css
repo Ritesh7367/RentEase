@@ -1,0 +1,456 @@
+.owner-heading,
+.owner-tabs,
+.owner-price,
+.owner-controls,
+.owner-facts,
+.owner-facts span,
+.owner-status,
+.photo-total,
+.step-heading > div,
+.editor-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.owner-heading,
+.owner-price {
+  justify-content: space-between;
+}
+.owner-heading h1 {
+  margin: 0;
+}
+.owner-tabs {
+  margin: 20px 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.owner-tabs button {
+  border-radius: 24px;
+  min-height: 42px;
+  padding: 8px 16px;
+  color: #485870;
+  gap: 5px;
+}
+.owner-tabs [aria-pressed="true"] {
+  color: white;
+  background: var(--teal);
+  border-color: var(--teal);
+}
+.owner-tabs svg,
+.owner-controls svg,
+.owner-facts svg,
+.owner-info p svg {
+  width: 17px;
+  height: 17px;
+}
+.owner-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(345px, 100%), 1fr));
+  align-items: start;
+  gap: 22px;
+}
+.owner-card,
+.owner-empty {
+  background: white;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+.owner-photo {
+  aspect-ratio: 1.9;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #dae2ec;
+  color: var(--muted);
+}
+.owner-photo img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.owner-status,
+.photo-total {
+  position: absolute;
+  top: 14px;
+  padding: 6px 11px;
+  gap: 6px;
+  border-radius: 22px;
+  font-size: 12px;
+  font-weight: 750;
+}
+.owner-status {
+  left: 14px;
+  background: #e4fbf4;
+  color: #006950;
+}
+.owner-status i {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 100%;
+}
+.owner-status.pending {
+  background: #fff2cf;
+  color: #855006;
+}
+.owner-status.rejected {
+  background: #ffebee;
+  color: #a42239;
+}
+.photo-total {
+  right: 14px;
+  background: #11223dc9;
+  color: white;
+}
+.photo-total svg {
+  width: 16px;
+  height: 16px;
+}
+.owner-info {
+  padding: 16px 19px;
+}
+.owner-price strong {
+  font-size: 23px;
+  color: var(--teal);
+  letter-spacing: -0.04em;
+}
+.owner-price small {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.owner-info h2 {
+  font-size: 19px;
+  margin-top: 6px;
+  line-height: 1.3;
+}
+.owner-info p {
+  font-size: 14px;
+  margin: 8px 0 12px;
+}
+.owner-info > p:first-of-type {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  text-transform: capitalize;
+}
+.owner-info p svg {
+  margin-top: 2px;
+  color: var(--teal);
+}
+.owner-facts {
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 13px;
+  color: #405169;
+}
+.owner-facts span {
+  gap: 6px;
+}
+.owner-facts svg {
+  color: var(--teal);
+}
+.owner-info p.paused,
+.owner-info p.reason {
+  color: #8a3a20;
+  background: #fff4ec;
+  padding: 9px;
+  border-radius: 10px;
+}
+.owner-info details,
+.listing-editor details {
+  font-size: 14px;
+  color: var(--blue);
+}
+.owner-info details {
+  margin-top: 14px;
+}
+.owner-info summary,
+.listing-editor summary {
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 28px;
+}
+.owner-info details p {
+  white-space: pre-line;
+}
+.owner-controls {
+  border-top: 1px solid var(--line);
+  padding: 13px 17px;
+  background: #fafbfd;
+}
+.owner-controls button {
+  padding: 10px;
+  min-height: 45px;
+  flex: 1;
+  font-size: 14px;
+  gap: 7px;
+}
+.owner-controls button:last-child {
+  flex: 0 0 46px;
+  color: #bb2b41;
+}
+.owner-controls button:last-child:hover {
+  background: #ffedf1;
+}
+.owner-empty {
+  text-align: center;
+  padding: 50px 20px;
+}
+.owner-empty > svg {
+  width: 58px;
+  height: 58px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--mint);
+  color: var(--teal);
+  margin-bottom: 12px;
+}
+.owner-empty button {
+  margin: 18px auto 0;
+}
+dialog:has(.listing-editor) {
+  width: min(580px, 96vw);
+  max-height: 94dvh;
+  overflow: hidden;
+}
+dialog:has(.listing-editor) > section {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  padding: 0;
+}
+dialog:has(.listing-editor) > section > .row {
+  padding: 15px 22px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+dialog:has(.listing-editor) h2 {
+  font-size: 22px;
+}
+dialog:has(.listing-editor) .row button {
+  padding: 11px;
+  background: var(--canvas);
+  border: 0;
+}
+.listing-editor {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  gap: 0;
+  min-height: 0;
+}
+.step-heading {
+  padding: 16px 22px 18px;
+  background: white;
+  font-weight: 750;
+  font-size: 16px;
+}
+.step-heading svg {
+  color: var(--teal);
+}
+.step-heading small {
+  margin-left: auto;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.step-heading .step-track {
+  gap: 6px;
+  margin-top: 12px;
+}
+.step-track span {
+  height: 5px;
+  border-radius: 9px;
+  background: var(--line);
+  flex: 1;
+}
+.step-track .reached {
+  background: var(--teal);
+}
+.editor-scroll {
+  background: var(--canvas);
+  padding: 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+.listing-editor fieldset {
+  display: grid;
+  gap: 16px;
+  background: white;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  margin: 0;
+  padding: 19px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.listing-editor input,
+.listing-editor select,
+.listing-editor textarea,
+.listing-editor .type-select span:last-child {
+  font-size: 16px;
+  padding: 11px;
+  min-height: 48px;
+}
+.listing-editor textarea {
+  min-height: 114px;
+}
+.listing-editor details .editor-pair {
+  color: #172945;
+  margin-top: 12px;
+}
+.editor-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.editor-buttons {
+  background: white;
+  border-top: 1px solid var(--line);
+  padding: 14px 20px max(env(safe-area-inset-bottom), 14px);
+}
+.editor-buttons button {
+  min-height: 48px;
+  padding: 12px;
+}
+.editor-buttons .primary {
+  flex: 1;
+}
+.listing-editor .error {
+  border-radius: 0;
+  padding: 10px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.photo-drop {
+  position: relative;
+  cursor: pointer;
+  background: #f0fbf8;
+  border: 1.5px dashed #68b6a5;
+  border-radius: 14px;
+  justify-items: center;
+  text-align: center;
+  color: var(--teal);
+  padding: 26px 8px;
+  font-size: 16px;
+}
+.photo-drop svg {
+  width: 34px;
+  height: 34px;
+}
+.photo-drop input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.photo-drop:focus-within {
+  outline: 2px solid var(--blue);
+}
+.photo-drop small {
+  font-size: 13px;
+}
+.upload-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.upload-grid:empty {
+  display: none;
+}
+.upload-grid > div {
+  position: relative;
+}
+.upload-grid img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+.upload-grid button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 36px;
+  height: 36px;
+  color: white;
+  background: #192a42c9;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+}
+@media (max-width: 560px) {
+  .owner-heading h1 {
+    font-size: 25px;
+  }
+  .owner-heading .primary {
+    padding: 12px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .owner-tabs {
+    display: grid;
+    grid-template-columns: auto auto auto auto;
+    gap: 5px;
+    margin: 15px 0;
+  }
+  .owner-tabs button {
+    font-size: 12px;
+    padding: 6px;
+    min-height: 40px;
+  }
+  .owner-tabs svg {
+    display: none;
+  }
+  .owner-grid {
+    gap: 16px;
+  }
+  .owner-photo {
+    aspect-ratio: 1.85;
+  }
+  .owner-info {
+    padding: 13px 16px;
+  }
+  .owner-controls {
+    padding: 12px 14px;
+  }
+  dialog:has(.listing-editor) {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: none;
+    border-radius: 22px 22px 0 0;
+    max-height: 95dvh;
+  }
+  dialog:has(.listing-editor) > section > .row {
+    padding: 11px 17px;
+  }
+  .step-heading {
+    padding: 14px 17px;
+  }
+  .editor-scroll {
+    padding: 12px;
+  }
+  .listing-editor fieldset {
+    padding: 15px;
+    gap: 14px;
+  }
+  .editor-buttons {
+    padding-inline: 15px;
+  }
+}
+@media (max-width: 360px) {
+  .editor-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editor-buttons button {
+    font-size: 13px;
+  }
+  .owner-heading h1 {
+    font-size: 22px;
+  }
+  .upload-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

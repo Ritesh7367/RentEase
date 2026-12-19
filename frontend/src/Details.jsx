@@ -1,3 +1,4 @@
+import DateRange from "./DatePicker";
 import { useState, useRef, useEffect } from "react";
 import {
   ArrowLeft,
@@ -106,7 +107,6 @@ function Gallery({ property }) {
 }
 
 function Reservation({ p, user, go, notify }) {
-  const [start, setStart] = useState("");
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const booking = useRef(null);
@@ -171,6 +171,10 @@ function Reservation({ p, user, go, notify }) {
                 <Form
                   submit="Request booking"
                   action={async (f) => {
+                    if (!f.startDate || !f.endDate)
+                      throw Error("Select both move-in and move-out dates.");
+                    if (f.startDate < today())
+                      throw Error("Move-in cannot be in the past.");
                     if (f.endDate <= f.startDate)
                       throw Error("Move-out must be after move-in.");
                     await api("bookings/create", "POST", {
@@ -182,25 +186,7 @@ function Reservation({ p, user, go, notify }) {
                     go("bookings");
                   }}
                 >
-                  <Field
-                    type="date"
-                    title="Move in"
-                    name="startDate"
-                    min={today()}
-                    onChange={(e) => setStart(e.target.value)}
-                  />
-                  <Field
-                    type="date"
-                    title="Move out"
-                    name="endDate"
-                    min={
-                      start
-                        ? new Date(Date.parse(start) + 86400000)
-                            .toISOString()
-                            .slice(0, 10)
-                        : today()
-                    }
-                  />
+                  <DateRange />
                   <Field
                     name="occupants"
                     title="Occupants"

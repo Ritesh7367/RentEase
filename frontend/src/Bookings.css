@@ -192,3 +192,13 @@
     font-size: 16px;
   }
 }
+
+.request-date {
+  display: block;
+  font-size: 13px;
+  margin-top: 5px;
+  color: #52647a;
+}
+.stay-facts dd time {
+  color: #123e57;
+}

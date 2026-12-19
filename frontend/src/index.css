@@ -7,10 +7,15 @@
     Arial,
     sans-serif;
   color: #152840;
-  background: #f8faff;
+  --canvas: #eff2f6;
+  --teal: #007665;
+  --mint: #e2f7f1;
+  --card-shadow: 0 3px 10px #17294608, 0 1px 2px #17294606;
+  --scrim: #17233173;
+  background: var(--canvas);
   --blue: #2456df;
   --muted: #607087;
-  --line: #dfe6f0;
+  --line: #d9dfe7;
 }
 body,
 h1,
@@ -158,7 +163,7 @@ dialog {
   color: inherit;
 }
 dialog::backdrop {
-  background: #0c193c85;
+  background: var(--scrim);
   backdrop-filter: blur(4px);
 }
 dialog section {
@@ -171,5 +176,29 @@ dialog label.row {
   justify-content: start;
 }
 dialog form {
+  margin-bottom: 0;
+}
+
+body
+  :is(
+    .panel,
+    .profile-summary,
+    .personal-info,
+    .account-options,
+    .review-card,
+    .reservation,
+    .messaging .mailbox,
+    .review-empty
+  ) {
+  box-shadow: var(--card-shadow);
+}
+dialog:not(.overlay) > section > .row:first-child {
+  background: var(--canvas);
+  border-radius: 12px;
+  padding: 9px 12px;
+  margin-bottom: 14px;
+}
+dialog:not(.overlay):has(.listing-editor) > section > .row:first-child {
+  border-radius: 0;
   margin-bottom: 0;
 }

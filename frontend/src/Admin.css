@@ -1,0 +1,449 @@
+@media (min-width: 791px) and (max-width: 1120px) {
+  header .wrap:has(nav a:nth-child(6)) {
+    gap: 10px;
+  }
+  header nav:has(a:nth-child(6)) {
+    gap: 13px;
+    font-size: 13px;
+  }
+  header .wrap:has(nav a:nth-child(6)) .accountName {
+    display: none;
+  }
+  header .wrap:has(nav a:nth-child(6)) .brand {
+    font-size: 22px;
+  }
+}
+.administration {
+  --shade: #f6f8fb;
+  --dark: #152840;
+}
+.admin-heading,
+.admin-heading span,
+.admin-heading a,
+.admin-queue,
+.admin-queue > div,
+.distribution a,
+.admin-shortcuts a,
+.admin-filters > div,
+.user-info,
+.user-flags {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.admin-heading,
+.admin-queue {
+  justify-content: space-between;
+}
+.admin-heading {
+  margin-bottom: 22px;
+}
+.admin-heading a,
+.admin-heading span {
+  color: var(--teal);
+  font-size: 14px;
+  font-weight: 700;
+  width: fit-content;
+  gap: 6px;
+  min-height: 30px;
+}
+.admin-heading h1 {
+  margin: 3px 0 0;
+  font-size: clamp(28px, 3vw, 38px);
+}
+.admin-heading button {
+  height: 45px;
+  width: 45px;
+  padding: 0;
+  color: var(--blue);
+}
+.metrics,
+.admin-charts,
+.admin-shortcuts,
+.admin-results {
+  display: grid;
+  gap: 18px;
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metrics a,
+.admin-queue,
+.distribution,
+.admin-shortcuts a,
+.admin-filters,
+.account-row {
+  border-radius: 18px;
+  background: white;
+  box-shadow: var(--card-shadow);
+  border: 1px solid var(--line);
+  padding: 20px;
+  color: var(--dark);
+}
+.metrics a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.metrics svg:first-child,
+.admin-shortcuts svg:first-child {
+  background: #ecf2ff;
+  color: var(--blue);
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  border-radius: 13px;
+}
+.metrics a:nth-child(even) svg:first-child,
+.admin-shortcuts a:nth-child(2) svg:first-child {
+  background: var(--mint);
+  color: var(--teal);
+}
+.metrics a:hover,
+.admin-shortcuts a:hover {
+  border-color: #91afea;
+}
+.metrics strong,
+.metrics span {
+  grid-column: 1/-1;
+}
+.metrics strong {
+  margin-top: 14px;
+  font-size: 32px;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+  font-weight: 800;
+}
+.metrics span {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.metrics svg:nth-child(2),
+.admin-shortcuts svg:last-child,
+.distribution svg {
+  color: #78889d;
+}
+.admin-queue {
+  margin: 18px 0;
+  background: linear-gradient(110deg, #ddf7ef, #f3fffb);
+  border-color: #c0e7db;
+  gap: 16px;
+}
+.admin-queue > div {
+  gap: 16px;
+}
+.admin-queue > div > svg {
+  width: 30px;
+  height: 30px;
+  color: var(--teal);
+}
+.admin-queue h2,
+.distribution h2 {
+  font-size: 19px;
+}
+.admin-queue h2 {
+  color: #075f53;
+}
+.admin-queue p {
+  font-size: 14px;
+  margin: 3px 0 0;
+  color: #38605b;
+}
+.admin-queue .primary {
+  color: white;
+  flex: none;
+}
+.admin-charts,
+.admin-shortcuts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.admin-charts {
+  align-items: start;
+}
+.distribution .segments {
+  display: flex;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--canvas);
+  margin: 22px 0 14px;
+}
+.distribution .tenant,
+.distribution .completed {
+  background: var(--blue);
+}
+.distribution .owner,
+.distribution .approved {
+  background: #089782;
+}
+.distribution .pending {
+  background: #efac37;
+}
+.distribution .rejected {
+  background: #e17179;
+}
+.distribution .admin {
+  background: #7988d8;
+}
+.distribution .cancelled {
+  background: #9cabbf;
+}
+.distribution a {
+  color: #3f516a;
+  min-height: 45px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.distribution a + a {
+  border-top: 1px solid var(--canvas);
+}
+.distribution a:hover {
+  color: var(--blue);
+}
+.distribution a i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.distribution strong {
+  margin-left: auto;
+  color: var(--dark);
+}
+.distribution svg {
+  width: 16px;
+}
+.admin-shortcuts {
+  margin-top: 18px;
+}
+.admin-shortcuts a {
+  font-size: 14px;
+  padding: 15px;
+  gap: 8px;
+}
+.admin-shortcuts svg:last-child {
+  margin-left: auto;
+}
+.admin-filters {
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  margin: 0;
+}
+.admin-filters label {
+  flex: 1;
+}
+.admin-filters label:has(input[type="search"]) {
+  flex: 1.6;
+}
+.admin-filters input,
+.admin-filters select,
+.admin-filters button {
+  height: 47px;
+  padding: 10px 12px;
+}
+.admin-filters button.primary {
+  padding-inline: 20px;
+}
+.admin-count {
+  margin: 20px 0 12px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.admin-results {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.users-results {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.account-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1.3fr 180px 128px;
+  gap: 16px;
+  align-items: center;
+  font-size: 14px;
+}
+.account-row > *,
+.user-info > div {
+  min-width: 0;
+}
+.account-row small {
+  display: block;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.user-info strong {
+  font-size: 16px;
+}
+.user-flags {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.enabled,
+.blocked {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+.enabled,
+.restore {
+  color: var(--teal);
+  background: var(--mint);
+}
+.blocked,
+.restrict {
+  background: #fff1f1;
+  color: #ad3344;
+  border-color: #f0cdd2;
+}
+.account-row button {
+  padding-inline: 8px;
+  min-height: 44px;
+}
+.administration .stay {
+  padding: 18px;
+  margin: 0;
+}
+.administration .stay-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.administration .stay-facts > div:nth-child(3) {
+  color: var(--teal);
+}
+.admin-results .stay-people {
+  align-items: start;
+  flex-direction: column;
+}
+.properties-results {
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+}
+.admin-results .review-card .restore {
+  background: var(--mint);
+  color: var(--teal);
+}
+.reviewed-by {
+  font-size: 13px;
+  color: var(--muted);
+}
+@media (max-width: 1040px) {
+  .admin-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-filters button.primary {
+    flex: 1;
+  }
+  .account-row {
+    grid-template-columns: 1fr 1fr 158px 115px;
+    padding: 14px;
+    gap: 10px;
+  }
+  .admin-charts,
+  .admin-shortcuts,
+  .metrics {
+    gap: 12px;
+  }
+  .distribution,
+  .metrics a {
+    padding: 16px;
+  }
+  .admin-shortcuts a {
+    padding: 10px;
+  }
+}
+@media (max-width: 790px) {
+  .admin-heading {
+    margin-bottom: 16px;
+  }
+  .admin-charts,
+  .admin-shortcuts,
+  .admin-results {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metrics a {
+    padding: 15px;
+  }
+  .metrics strong {
+    margin-top: 10px;
+    font-size: 27px;
+  }
+  .metrics span {
+    font-size: 13px;
+  }
+  .metrics svg:first-child {
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+  }
+  .admin-queue {
+    display: grid;
+    margin: 14px 0;
+    padding: 16px;
+  }
+  .admin-queue > div {
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .admin-queue h2 {
+    font-size: 17px;
+  }
+  .admin-queue p {
+    font-size: 13px;
+  }
+  .admin-queue > div > svg {
+    height: 22px;
+    width: 22px;
+  }
+  .admin-queue .primary {
+    width: 100%;
+  }
+  .account-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 16px;
+  }
+  .user-info,
+  .user-contact {
+    grid-column: 1/-1;
+  }
+  .user-contact {
+    padding-block: 8px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .account-row button {
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+  .admin-filters {
+    padding: 14px;
+    gap: 12px;
+  }
+  .admin-filters label:has(input[type="search"]),
+  .admin-filters label:has([name="status"]),
+  .admin-filters > div {
+    grid-column: 1/-1;
+  }
+  .admin-filters input,
+  .admin-filters select {
+    font-size: 16px;
+    padding-inline: 8px;
+    max-width: 100%;
+  }
+}
+@media (max-width: 370px) {
+  .admin-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .metrics a {
+    padding: 12px;
+  }
+  .account-row {
+    grid-template-columns: 100%;
+  }
+}

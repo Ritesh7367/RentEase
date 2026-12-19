@@ -1,3 +1,5 @@
+import "./Explore.css";
+export { Properties } from "./Listings";
 export { Details } from "./Details";
 import PropertyType from "./PropertyType";
 import Panel from "./Panel";
@@ -14,92 +16,123 @@ import {
   Armchair,
   Star,
   ArrowUpRight,
-  Plus,
+  ChevronLeft,
+  ChevronRight,
+  SearchX,
 } from "lucide-react";
-import { api, query, label, money, furnishing, tenants } from "./api";
-import { Form, Pages, Field } from "./UI";
-function Photo({ p }) {
+import { query, label, money, furnishing, tenants } from "./api";
+import { Pages, Field } from "./UI";
+function Photo({ p, admin }) {
   const [i, set] = useState(0);
+  const [broken, fail] = useState(null);
+  const images = p.images || [],
+    src = images[i]?.url;
+  const image =
+    src && src !== broken ? (
+      <img src={src} loading="lazy" alt={p.title} onError={() => fail(src)} />
+    ) : (
+      <Building2 />
+    );
   return (
-    <div className="gallery">
-      <img src={p.images[i]?.url} alt={p.title} />
-      {p.images.length > 1 && (
-        <div>
-          {p.images.map((x, j) => (
-            <button
-              key={x.url}
-              className={i === j ? "selected" : ""}
-              aria-label={"Photo " + (j + 1)}
-              onClick={() => set(j)}
-            >
-              <img alt="" src={x.url} />
-            </button>
-          ))}
-        </div>
+    <div className="home-image">
+      {admin ? (
+        image
+      ) : (
+        <a href={"#property/" + p._id} aria-label={"View " + p.title}>
+          {image}
+        </a>
+      )}
+      <span className="home-type">{label(p.propertyType)}</span>
+      {admin ? (
+        <span className={"stay-status " + p.status}>{label(p.status)}</span>
+      ) : (
+        p.totalReviews > 0 && (
+          <span className="home-score">
+            <Star />
+            {p.averageRating} ({p.totalReviews})
+          </span>
+        )
+      )}
+      {images.length > 1 && (
+        <>
+          <button
+            type="button"
+            aria-label="Previous photo"
+            onClick={() => set((i + images.length - 1) % images.length)}
+          >
+            <ChevronLeft />
+          </button>
+          <button
+            type="button"
+            aria-label="Next photo"
+            onClick={() => set((i + 1) % images.length)}
+          >
+            <ChevronRight />
+          </button>
+          <small aria-live="polite">
+            {i + 1} / {images.length}
+          </small>
+        </>
       )}
     </div>
   );
 }
-function Summary({ p }) {
-  return (
-    <>
-      <div className="tags">
-        <b>{label(p.propertyType)}</b>
-        {p.status !== "approved" && <b>{label(p.status)}</b>}
-        {!p.isAvailable && <b>Unavailable</b>}
-        {p.totalReviews > 0 && (
-          <span>
-            <Star />
-            {p.averageRating} ({p.totalReviews})
-          </span>
-        )}
-      </div>
-      <h2>{p.title}</h2>
-      <p className="place">
-        <MapPin />
-        {[p.address?.street, p.address?.city, p.address?.state]
-          .filter(Boolean)
-          .join(", ")}
-        {p.distanceKm != null && " · " + p.distanceKm + " km"}
-      </p>
-      <div className="features">
-        <span>
-          <Armchair />
-          {label(p.furnishing)}
-        </span>
-        <span>
-          <Users />
-          {p.capacity} {p.capacity === 1 ? "person" : "people"}
-        </span>
-      </div>
-      <strong className="price">
-        {money(p.rent)} <small>/ month</small>
-      </strong>
-    </>
-  );
-}
 export function PropertyCard({ p, children }) {
   return (
-    <article className="listing panel">
-      <Photo p={p} />
-      <div className="info">
-        <Summary p={p} />
-        {children && (
-          <>
-            <p>{p.description}</p>
-            <p>{p.amenities?.join(" · ")}</p>
-            <p>
-              {p.owner?.fullname} {p.rejectionReason}
-            </p>
-          </>
-        )}
-        <div className="actions">
-          {children || (
-            <a className="primary" href={"#property/" + p._id}>
-              View details <ArrowUpRight />
-            </a>
-          )}
+    <article className="home-card">
+      <Photo p={p} admin={!!children} />
+      <div className="home-info">
+        <div className="home-rent">
+          {money(p.rent)} <small>/ month</small>
+          {p.distanceKm != null && <b>{p.distanceKm} km</b>}
         </div>
+        <h3>{p.title}</h3>
+        <p>
+          <MapPin />
+          {[
+            ...new Set(
+              [p.address?.street, p.address?.city, p.address?.state].filter(
+                Boolean,
+              ),
+            ),
+          ].join(", ")}
+        </p>
+        <div className="home-spec">
+          <span>
+            <Armchair />
+            {label(p.furnishing)}
+          </span>
+          <span>
+            <Users />
+            {p.capacity} {p.capacity === 1 ? "person" : "people"}
+          </span>
+        </div>
+        {children && (
+          <div className="moderate">
+            <strong>{p.owner?.fullname || "Owner unavailable"}</strong>
+            <small>{p.owner?.email}</small>
+            {!p.isAvailable && <b>Paused</b>}
+            {p.owner?.isBlocked && <b>Owner blocked</b>}
+            {p.rejectionReason && <p>{p.rejectionReason}</p>}
+            <details>
+              <summary>Property details</summary>
+              <p>{p.description}</p>
+              <p>{p.amenities?.join(" · ")}</p>
+              <p>Deposit · {money(p.securityDeposit ?? 0)}</p>
+              <p>Preferred tenant · {label(p.preferredTenant)}</p>
+              <p>
+                {p.address?.landmark} {p.address?.pincode}
+              </p>
+            </details>
+          </div>
+        )}
+      </div>
+      <div className="home-controls">
+        {children || (
+          <a href={"#property/" + p._id}>
+            View details <ArrowUpRight />
+          </a>
+        )}
       </div>
     </article>
   );
@@ -144,17 +177,22 @@ export function Explore({ notify }) {
       delete f.preferredTenant;
       delete f.state;
     }
+    if (f.minRent && f.maxRent && Number(f.minRent) > Number(f.maxRent)) {
+      notify("Maximum rent must be at least the minimum rent.");
+      return;
+    }
+    if (f.city) f.city = f.city.trim();
     set({ ...f, ...coordinates });
   }
   return (
-    <>
+    <div className="discover">
       <section className="hero">
         <h1>
-          Find a place to
+          Find your next
           <br />
-          call home.
+          <span>home.</span>
         </h1>
-        <p>Discover rooms, PGs and flats near you.</p>
+        <p>Rooms, PGs and flats that fit your budget.</p>
         <form
           key={key}
           className="finder"
@@ -383,228 +421,40 @@ export function Explore({ notify }) {
           </select>
         )}
       </div>
+
+      {Object.keys(advanced).length > 0 && (
+        <div className="applied">
+          {Object.entries(advanced).map(([k, v]) => (
+            <span key={k}>
+              {k === "minRent"
+                ? "From " + money(v)
+                : k === "capacity"
+                  ? v + " occupants"
+                  : label(v)}
+            </span>
+          ))}
+        </div>
+      )}
       <Pages
         path={path}
         items="properties"
-        empty="No matches. Try another city or clear the filters."
+        empty={
+          <section className="discovery-empty">
+            <SearchX />
+            <h3>No properties found</h3>
+            <p>Try another city or a different budget.</p>
+            <button onClick={clear}>Clear search</button>
+          </section>
+        }
       >
-        {(rows) => rows.map((p) => <PropertyCard p={p} key={p._id} />)}
+        {(rows) => (
+          <div className="home-grid">
+            {rows.map((p) => (
+              <PropertyCard p={p} key={p._id} />
+            ))}
+          </div>
+        )}
       </Pages>
-    </>
-  );
-}
-function Editor({ p = {}, done }) {
-  const coords = p.location?.coordinates;
-  return (
-    <Form
-      submit={p._id ? "Save changes" : "Submit for approval"}
-      action={async (f, d) => {
-        const files = d.getAll("images").filter((file) => file.size);
-        if (!files.length) d.delete("images");
-        const remove = d.getAll("removeImages");
-        if (remove.length) d.set("removeImages", JSON.stringify(remove));
-        const count = (p.images?.length || 0) - remove.length + files.length;
-        if (count < 1 || count > 8 || files.some((x) => x.size > 5242880))
-          throw Error("Use 1–8 images up to 5 MB each.");
-        const address = {};
-        for (const k of ["street", "city", "state", "landmark", "pincode"]) {
-          address[k] = f[k];
-          d.delete(k);
-        }
-        d.set("address", JSON.stringify(address));
-        d.set(
-          "amenities",
-          JSON.stringify(
-            f.amenities
-              .split(",")
-              .map((x) => x.trim())
-              .filter(Boolean),
-          ),
-        );
-        if (f.latitude || f.longitude) {
-          if (!f.latitude || !f.longitude)
-            throw Error("Enter both coordinates.");
-          d.set(
-            "location",
-            JSON.stringify({
-              type: "Point",
-              coordinates: [+f.longitude, +f.latitude],
-            }),
-          );
-        }
-        d.delete("latitude");
-        d.delete("longitude");
-        await api(
-          "properties/" + (p._id || "add"),
-          p._id ? "PATCH" : "POST",
-          d,
-        );
-        done("Listing saved");
-      }}
-    >
-      <Field
-        name="title"
-        title="Listing title"
-        defaultValue={p.title}
-        minLength={5}
-        maxLength={100}
-      />
-      <Field
-        type="textarea"
-        name="description"
-        title="Description (20–2000 characters)"
-        defaultValue={p.description}
-        minLength={20}
-        maxLength={2000}
-      />
-      <div className="fields">
-        <PropertyType defaultValue={p.propertyType} />
-        {Object.entries({
-          furnishing,
-          preferredTenant: tenants,
-        }).map(([name, options]) => (
-          <Field
-            key={name}
-            name={name}
-            options={options}
-            title={label(name.replace(/[A-Z]/g, (m) => " " + m.toLowerCase()))}
-            defaultValue={
-              p[name] || (name === "preferredTenant" ? "any" : undefined)
-            }
-          />
-        ))}
-        {["rent", "securityDeposit", "capacity"].map((name, i) => (
-          <Field
-            key={name}
-            type="number"
-            name={name}
-            title={["Monthly rent (₹)", "Deposit (₹)", "Capacity"][i]}
-            min={i === 1 ? 0 : 1}
-            defaultValue={p[name] ?? (i === 1 ? 0 : undefined)}
-          />
-        ))}
-        {["street", "city", "state", "pincode", "landmark"].map((k) => (
-          <Field
-            key={k}
-            name={k}
-            title={label(k)}
-            optional={k === "landmark"}
-            pattern={k === "pincode" ? "[1-9][0-9]{5}" : undefined}
-            defaultValue={p.address?.[k]}
-          />
-        ))}
-        <Field
-          optional
-          name="amenities"
-          title="Amenities (comma separated)"
-          defaultValue={p.amenities?.join(", ")}
-        />
-        {["latitude", "longitude"].map((x, i) => (
-          <Field
-            optional
-            key={x}
-            title={label(x) + " (optional)"}
-            name={x}
-            type="number"
-            step="any"
-            min={i ? -180 : -90}
-            max={i ? 180 : 90}
-            defaultValue={coords?.[1 - i]}
-          />
-        ))}
-      </div>
-      {p.images?.map((x, i) => (
-        <label className="row" key={x.url}>
-          <input type="checkbox" value={x.url} name="removeImages" />
-          <img className="avatar" src={x.url} alt="" />
-          Remove photo {i + 1}
-        </label>
-      ))}
-      <Field
-        title="Photos · up to 8, 5 MB each"
-        name="images"
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        multiple
-        optional={!!p._id}
-      />
-      <small>Listing changes may require admin approval.</small>
-    </Form>
-  );
-}
-export function Properties({ show, done, version }) {
-  return (
-    <>
-      <div className="row heading">
-        <h1>My listings</h1>
-        <button
-          className="primary"
-          onClick={() => show("List a property", <Editor done={done} />)}
-        >
-          <Plus />
-          Add property
-        </button>
-      </div>
-      <Pages
-        version={version}
-        path="properties/my-properties"
-        items="properties"
-        empty="Add your first property to get started."
-      >
-        {(rows) =>
-          rows.map((p) => (
-            <PropertyCard key={p._id} p={p}>
-              <button
-                onClick={() =>
-                  show("Edit listing", <Editor p={p} done={done} />)
-                }
-              >
-                Edit
-              </button>
-              <button
-                onClick={() =>
-                  show(
-                    "Change availability",
-                    <Form
-                      action={async () => {
-                        await api("properties/" + p._id, "PATCH", {
-                          isAvailable: !p.isAvailable,
-                        });
-                        done("Availability updated");
-                      }}
-                      submit={
-                        p.isAvailable ? "Pause listing" : "Make available"
-                      }
-                    >
-                      {p.title}
-                    </Form>,
-                  )
-                }
-              >
-                {p.isAvailable ? "Pause" : "Resume"}
-              </button>
-              <button
-                onClick={() =>
-                  show(
-                    "Delete listing?",
-                    <Form
-                      action={async () => {
-                        await api("properties/" + p._id, "DELETE");
-                        done("Listing deleted");
-                      }}
-                      submit="Delete permanently"
-                    >
-                      {p.title}
-                    </Form>,
-                  )
-                }
-              >
-                Delete
-              </button>
-            </PropertyCard>
-          ))
-        }
-      </Pages>
-    </>
+    </div>
   );
 }

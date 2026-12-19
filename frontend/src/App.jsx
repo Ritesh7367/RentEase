@@ -1,3 +1,4 @@
+import { Auth } from "./Auth";
 import Panel from "./Panel";
 import { usePanel } from "./usePanel";
 import { useState, useEffect } from "react";
@@ -23,7 +24,8 @@ import { api, label } from "./api";
 import { Form, Field, Modal } from "./UI";
 import { Explore, Details, Properties } from "./Properties";
 import { Messages } from "./Messages";
-import { Bookings, Reviews, Admin } from "./Workspace";
+import { Admin } from "./Admin";
+import { Bookings, Reviews } from "./Workspace";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./App.css";
 import "./Account.css";
@@ -47,66 +49,6 @@ function Identity({ user }) {
         defaultValue={user?.phone}
       />
     </>
-  );
-}
-function Auth({ register, go, login, notify }) {
-  return (
-    <div className="auth panel">
-      <h1>{register ? "Create an account" : "Welcome back"}</h1>
-      <Form
-        submit={register ? "Create account" : "Sign in"}
-        action={async (f) => {
-          if (register) {
-            await api("users/register", "POST", f);
-            go("login");
-            notify("Account created. Sign in to continue.");
-          } else {
-            const identifier = f.identifier.trim();
-            const key = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)
-              ? "email"
-              : "username";
-            const { user } = await api("users/login", "POST", {
-              [key]: identifier,
-              password: f.password,
-            });
-            login(user);
-          }
-        }}
-      >
-        {register ? (
-          <>
-            <Field
-              name="role"
-              title="Account type"
-              options={["tenant", "owner"]}
-            />
-            <Identity />
-          </>
-        ) : (
-          <Field
-            title="Email or username"
-            name="identifier"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            pattern=".*\S.*"
-          />
-        )}
-        <Field
-          title="Password"
-          name="password"
-          type="password"
-          autoComplete={register ? "new-password" : "current-password"}
-          minLength={8}
-          maxLength={72}
-        />
-      </Form>
-      <a href={register ? "#login" : "#register"}>
-        {register
-          ? "Already registered? Sign in"
-          : "New to RentEase? Create an account"}
-      </a>
-    </div>
   );
 }
 function PhotoEditor({ save }) {
@@ -304,7 +246,7 @@ function Profile({ user, setUser, logout, notify }) {
 const routes = {
   tenant: ["explore", "bookings", "messages", "reviews"],
   owner: ["properties", "bookings", "messages", "explore"],
-  admin: ["dashboard", "users", "properties", "bookings", "reviews"],
+  admin: ["dashboard", "users", "properties", "bookings", "reviews", "explore"],
 };
 const navIcons = {
   explore: Compass,
@@ -457,7 +399,7 @@ export default function App() {
       return <Profile {...{ user, setUser, logout, notify }} />;
     if (!links.includes(page))
       return <a href={"#" + links[0]}>Go to your home page</a>;
-    if (user.role === "admin") return <Admin {...props} page={page} />;
+    if (user.role === "admin") return <Admin {...props} page={page} id={id} />;
     if (page === "properties") return <Properties {...props} />;
     if (page === "messages") return <Messages {...props} id={id} />;
     if (page === "bookings") return <Bookings {...props} />;

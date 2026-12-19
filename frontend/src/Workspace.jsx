@@ -4,10 +4,9 @@ import { useState } from "react";
 import { Building2, Users, CalendarDays, Star } from "lucide-react";
 import "./Bookings.css";
 import { api, query, label, money, date, today } from "./api";
-import { Field, Form, Pages, Load } from "./UI";
-import { PropertyCard } from "./Properties";
+import { Field, Form, Pages } from "./UI";
 
-function Action({
+export function Action({
   className,
   text,
   path,
@@ -74,7 +73,16 @@ function ReviewEditor({ bookingId, r, done }) {
   );
 }
 const statuses = ["pending", "approved", "rejected", "cancelled", "completed"];
-function BookingSummary({ booking: b }) {
+export function BookingSummary({ booking: b }) {
+  const requested =
+    b.createdAt && Number.isFinite(Date.parse(b.createdAt))
+      ? new Date(b.createdAt).toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "Asia/Kolkata",
+        })
+      : null;
   const [broken, setBroken] = useState(false);
   const photo = b.property?.images?.[0]?.url;
   const reason = b.rejectionReason || b.cancellationReason;
@@ -96,6 +104,11 @@ function BookingSummary({ booking: b }) {
         <div>
           <span className={"stay-status " + b.status}>{label(b.status)}</span>
           <h2>{b.property?.title || "Property unavailable"}</h2>
+          {requested && (
+            <small className="request-date">
+              Requested on <time dateTime={b.createdAt}>{requested}</time>
+            </small>
+          )}
         </div>
       </div>
       <dl className="stay-facts">
@@ -104,14 +117,26 @@ function BookingSummary({ booking: b }) {
             <CalendarDays />
             Move in
           </dt>
-          <dd>{date(b.startDate)}</dd>
+          <dd>
+            {b.startDate && Number.isFinite(Date.parse(b.startDate)) ? (
+              <time dateTime={b.startDate}>{date(b.startDate)}</time>
+            ) : (
+              "Unavailable"
+            )}
+          </dd>
         </div>
         <div>
           <dt>
             <CalendarDays />
             Move out
           </dt>
-          <dd>{date(b.endDate)}</dd>
+          <dd>
+            {b.endDate && Number.isFinite(Date.parse(b.endDate)) ? (
+              <time dateTime={b.endDate}>{date(b.endDate)}</time>
+            ) : (
+              "Unavailable"
+            )}
+          </dd>
         </div>
         <div>
           <dt>Monthly rent</dt>
@@ -150,13 +175,8 @@ function BookingSummary({ booking: b }) {
 export function Bookings(props) {
   const { user, version, show, done } = props;
   const [status, set] = useState("");
-  const owner = user.role === "owner",
-    admin = user.role === "admin";
-  const path = admin
-    ? "admin/bookings"
-    : owner
-      ? "bookings/received-bookings"
-      : "bookings/my-bookings";
+  const owner = user.role === "owner";
+  const path = owner ? "bookings/received-bookings" : "bookings/my-bookings";
   return (
     <>
       <div className="row heading bookings-title">
@@ -193,7 +213,7 @@ export function Bookings(props) {
             return (
               <article className="panel stay" key={b._id}>
                 <BookingSummary booking={b} />
-                {!admin && (
+                {
                   <div className={"stay-actions " + b.status}>
                     {owner && pending && (
                       <>
@@ -202,11 +222,11 @@ export function Bookings(props) {
                       </>
                     )}
                     {(pending ||
-                      (approved && b.startDate.slice(0, 10) > today())) &&
+                      (approved && b.startDate?.slice(0, 10) > today())) &&
                       act("cancel", "cancellationReason")}
                     {owner &&
                       approved &&
-                      b.endDate.slice(0, 10) <= today() &&
+                      b.endDate?.slice(0, 10) <= today() &&
                       act("complete")}
                     {!owner && b.status === "completed" && (
                       <button
@@ -221,7 +241,7 @@ export function Bookings(props) {
                       </button>
                     )}
                   </div>
-                )}
+                }
               </article>
             );
           })
@@ -231,40 +251,27 @@ export function Bookings(props) {
   );
 }
 export function Reviews(props) {
-  const { user, version, show, done } = props;
-  const admin = user.role === "admin";
-  const [filter, set] = useState("");
+  const { version, show, done } = props;
   return (
     <>
       <div className="row heading">
-        <h1>{admin ? "Reviews" : "My reviews"}</h1>
-        {admin && (
-          <select aria-label="Visibility" onChange={(e) => set(e.target.value)}>
-            <option value="">All reviews</option>
-            <option value="true">Hidden</option>
-            <option value="false">Visible</option>
-          </select>
-        )}
+        <h1>My reviews</h1>
       </div>
       <Pages
-        path={
-          admin
-            ? "admin/reviews?" + query({ isHidden: filter })
-            : "reviews/my-reviews"
-        }
+        path="reviews/my-reviews"
         items="reviews"
         empty={
           <div className="review-empty">
             <Star />
-            <h2>{admin ? "No matching reviews" : "No reviews yet"}</h2>
-            {!admin && (
+            <h2>No reviews yet</h2>
+            {
               <>
                 <p>
                   After a completed stay, open your booking to share a review.
                 </p>
                 <a href="#bookings">View bookings →</a>
               </>
-            )}
+            }
           </div>
         }
         version={version}
@@ -274,19 +281,7 @@ export function Reviews(props) {
             {rows.map((r) => (
               <ReviewCard key={r._id} review={r}>
                 <div className="actions">
-                  {admin ? (
-                    <Action
-                      {...props}
-                      text={r.isHidden ? "Restore review" : "Hide review"}
-                      subject={r.comment}
-                      path={
-                        "admin/reviews/" +
-                        r._id +
-                        (r.isHidden ? "/restore" : "/hide")
-                      }
-                      reason={!r.isHidden && "hiddenReason"}
-                    />
-                  ) : (
+                  {
                     <>
                       <button
                         onClick={() =>
@@ -307,117 +302,12 @@ export function Reviews(props) {
                         path={"reviews/" + r._id}
                       />
                     </>
-                  )}
+                  }
                 </div>
               </ReviewCard>
             ))}
           </div>
         )}
-      </Pages>
-    </>
-  );
-}
-export function Admin(props) {
-  const { page, user, version } = props;
-  const [filters, set] = useState({});
-  if (page === "dashboard")
-    return (
-      <>
-        <h1>Dashboard</h1>
-        <Load path="admin/dashboard">
-          {(stats) => (
-            <div className="stats">
-              {Object.entries(stats).map(([key, values]) => (
-                <section className="panel" key={key}>
-                  <h2>{label(key)}</h2>
-                  {Object.entries(values)
-                    .filter(([k, v]) => k !== "_id" && typeof v === "number")
-                    .map(([k, v]) => (
-                      <p className="row heading" key={k}>
-                        {label(
-                          k.replace(/[A-Z]/g, (m) => " " + m.toLowerCase()),
-                        )}
-                        <strong>{v}</strong>
-                      </p>
-                    ))}
-                  <a href={"#" + key}>Manage {key} →</a>
-                </section>
-              ))}
-            </div>
-          )}
-        </Load>
-      </>
-    );
-  if (page === "bookings") return <Bookings {...props} />;
-  if (page === "reviews") return <Reviews {...props} />;
-  const users = page === "users";
-  return (
-    <>
-      <h1>{label(page)}</h1>
-      <Form className="filters" action={set} submit="Search">
-        <Field
-          optional
-          title="Keyword"
-          name="search"
-          placeholder={users ? "Name or email" : "Title"}
-        />
-        <Field
-          optional
-          title={users ? "Role" : "Status"}
-          options={users ? ["tenant", "owner", "admin"] : statuses.slice(0, 3)}
-          empty="All"
-          name={users ? "role" : "status"}
-        />
-      </Form>
-      <Pages
-        path={"admin/" + page + "?" + query(filters)}
-        items={page}
-        version={version}
-      >
-        {(rows) =>
-          rows.map((x) =>
-            users ? (
-              <article className="panel" key={x._id}>
-                <h2>{x.fullname}</h2>
-                <p>
-                  {x.email} · @{x.username} · {label(x.role)} ·{" "}
-                  {x.isBlocked ? "Blocked" : "Active"}
-                </p>
-                {x._id !== user._id && x.role !== "admin" && (
-                  <Action
-                    {...props}
-                    subject={x.email}
-                    text={x.isBlocked ? "Unblock user" : "Block user"}
-                    body={{ isBlocked: !x.isBlocked }}
-                    path={"admin/users/" + x._id + "/status"}
-                  />
-                )}
-              </article>
-            ) : (
-              <PropertyCard key={x._id} p={x}>
-                {x.status === "pending" ? (
-                  <>
-                    <Action
-                      {...props}
-                      text="Approve listing"
-                      subject={x.title}
-                      path={"admin/properties/" + x._id + "/approve"}
-                    />
-                    <Action
-                      {...props}
-                      text="Reject listing"
-                      subject={x.title}
-                      path={"admin/properties/" + x._id + "/reject"}
-                      reason="rejectionReason"
-                    />
-                  </>
-                ) : (
-                  <b>{label(x.status)}</b>
-                )}
-              </PropertyCard>
-            ),
-          )
-        }
       </Pages>
     </>
   );
