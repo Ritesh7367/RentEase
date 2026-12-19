@@ -87,6 +87,7 @@ nav .active {
 .actions a {
   font-size: 14px;
 }
+nav a svg,
 .mobile {
   display: none;
 }
@@ -127,8 +128,7 @@ main {
   margin: 40px 0 0;
 }
 .bar,
-.panel,
-.finder .fields {
+.panel {
   background: white;
   border-radius: 19px;
   border: 1px solid var(--line);
@@ -182,11 +182,6 @@ main {
 .tools button:hover,
 .tools button[aria-expanded="true"] {
   color: var(--blue);
-}
-.finder .fields {
-  padding: 20px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: end;
 }
 .heading {
   justify-content: space-between;
@@ -313,19 +308,6 @@ small {
   gap: 22px;
   align-items: start;
 }
-.detail {
-  grid-template-columns: 1.5fr 1fr;
-  margin-top: 24px;
-  gap: 4%;
-}
-.detail .gallery {
-  aspect-ratio: 1.6;
-  margin-bottom: 24px;
-}
-.detail .tags,
-.detail h2 {
-  margin-top: 18px;
-}
 .stats {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -387,35 +369,6 @@ small {
   justify-content: center;
   margin: 20px auto;
 }
-.chat {
-  display: block;
-  border-top: 1px solid var(--line);
-  padding: 15px;
-}
-.chat.active {
-  background: #eef3ff;
-}
-.thread {
-  height: 40vh;
-  overflow: auto;
-}
-.thread p {
-  padding: 10px 15px;
-  background: #f1f4fa;
-  border-radius: 14px;
-  width: fit-content;
-  max-width: 85%;
-  white-space: pre-wrap;
-  color: inherit;
-}
-.thread small {
-  display: block;
-  font-size: 11px;
-}
-.thread .mine {
-  margin-left: auto;
-  background: #e3eeff;
-}
 @media (max-width: 950px) {
   .wrap,
   main {
@@ -435,9 +388,7 @@ small {
   .hero {
     padding-inline: 3%;
   }
-  .finder .fields {
-    grid-template-columns: 1fr 1fr;
-  }
+
   .info .actions:has(a:only-child) {
     margin-top: 12px;
     align-self: start;
@@ -452,19 +403,27 @@ small {
     min-height: 68px;
     gap: 8px;
   }
+
+  header .wrap {
+    position: relative;
+  }
   .mobile {
+    background: #eef4ff;
+    color: var(--blue);
+    border: none;
+    border-radius: 14px;
     display: flex;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .mobile[aria-expanded="true"] {
+    background: #edf3ff;
+    color: var(--blue);
+    border-color: #cfddff;
   }
   nav {
     display: none;
-    order: 3;
-    width: 100%;
-    padding: 10px 0;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-  nav.open {
-    display: flex;
   }
   .columns,
   .listing {
@@ -487,9 +446,6 @@ small {
   }
   .hero:before {
     bottom: 166px;
-  }
-  .detail {
-    gap: 20px;
   }
 }
 @media (max-width: 560px) {
@@ -575,8 +531,7 @@ small {
   .listing {
     padding: 11px;
   }
-  .fields,
-  .finder .fields {
+  .fields {
     grid-template-columns: 1fr;
   }
   .tools button {
@@ -585,5 +540,100 @@ small {
   }
   .toast {
     width: 92%;
+  }
+}
+.mobile-search-text {
+  display: none;
+}
+@media (max-width: 790px) {
+  .hero:before {
+    bottom: 215px;
+  }
+  .finder .bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px;
+    gap: 12px;
+    border-radius: 20px;
+  }
+  .finder .bar > div {
+    position: relative;
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 9px 10px;
+    background: #fafbff;
+  }
+  .finder .bar > div:focus-within {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px #2456df16;
+  }
+  .finder .bar > div:first-child,
+  .finder .bar button {
+    grid-column: 1/-1;
+  }
+  .finder .bar > div svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    position: absolute;
+    top: 10px;
+    left: 10px;
+  }
+  .finder .bar label {
+    font-size: 12px;
+    line-height: 18px;
+    text-indent: 22px;
+    gap: 3px;
+    cursor: pointer;
+    color: #3e5273;
+  }
+  .finder .bar input,
+  .finder .bar select {
+    font-size: 16px;
+    height: 26px;
+    text-indent: 0;
+    outline: none;
+    color: #172945;
+    background: transparent;
+    width: 100%;
+    min-width: 0;
+  }
+  .finder .bar .primary {
+    min-height: 48px;
+    padding: 12px;
+    font-size: 15px;
+    gap: 6px;
+  }
+  .mobile-search-text {
+    display: inline;
+  }
+  .finder .tools {
+    justify-content: center;
+    gap: 6px;
+  }
+  .finder .tools button {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .finder .bar {
+    padding: 11px;
+    gap: 9px;
+  }
+  .finder .bar > div {
+    padding-inline: 7px;
+  }
+  .finder .bar > div:not(:first-child) svg {
+    display: none;
+  }
+  .finder .bar > div:not(:first-child) label {
+    text-indent: 0;
+  }
+  .finder .tools button {
+    padding: 7px;
+    font-size: 13px;
   }
 }

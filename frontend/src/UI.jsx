@@ -101,7 +101,7 @@ export function Load({ path, children, version = 0 }) {
       },
       (error) => {
         if (live) set({ error, path });
-      }
+      },
     );
     return () => {
       live = false;
@@ -124,9 +124,11 @@ export function Pages({
   version,
   empty = "Nothing here yet.",
   onData,
+  resetPage = 0,
 }) {
   const [cursor, set] = useState({});
-  const page = cursor.path === path ? cursor.page : 1;
+  const page =
+    cursor.path === path && cursor.resetPage === resetPage ? cursor.page : 1;
   return (
     <Load
       path={path + (path.includes("?") ? "&" : "?") + "page=" + page}
@@ -140,6 +142,8 @@ export function Pages({
             {onData?.(data)}
             {list.length ? (
               children(list)
+            ) : typeof empty !== "string" ? (
+              empty
             ) : (
               <div className="blank">
                 <Inbox />
@@ -151,7 +155,7 @@ export function Pages({
                 <button
                   aria-label="Previous page"
                   disabled={page === 1}
-                  onClick={() => set({ path, page: page - 1 })}
+                  onClick={() => set({ path, resetPage, page: page - 1 })}
                 >
                   <ChevronLeft />
                 </button>
@@ -159,7 +163,7 @@ export function Pages({
                 <button
                   aria-label="Next page"
                   disabled={page >= p.totalPages}
-                  onClick={() => set({ path, page: page + 1 })}
+                  onClick={() => set({ path, resetPage, page: page + 1 })}
                 >
                   <ChevronRight />
                 </button>

@@ -1,4 +1,8 @@
-import { useState } from "react";
+export { Details } from "./Details";
+import PropertyType from "./PropertyType";
+import Panel from "./Panel";
+import { usePanel } from "./usePanel";
+import { useState, useRef } from "react";
 import {
   Search,
   MapPin,
@@ -10,20 +14,10 @@ import {
   Armchair,
   Star,
   ArrowUpRight,
-  MessageCircle,
   Plus,
 } from "lucide-react";
-import {
-  api,
-  query,
-  label,
-  money,
-  types,
-  furnishing,
-  tenants,
-  today,
-} from "./api";
-import { Load, Form, Pages, Field } from "./UI";
+import { api, query, label, money, furnishing, tenants } from "./api";
+import { Form, Pages, Field } from "./UI";
 function Photo({ p }) {
   const [i, set] = useState(0);
   return (
@@ -112,9 +106,33 @@ export function PropertyCard({ p, children }) {
 }
 export function Explore({ notify }) {
   const [filters, set] = useState({}),
-    [advanced, expand] = useState(false),
+    [draft, setDraft] = useState({}),
+    panel = usePanel("filter-panel"),
+    finder = useRef(null),
     [sort, order] = useState("latest"),
     [key, reset] = useState(0);
+  const advanced = Object.fromEntries(
+    [
+      "search",
+      "state",
+      "minRent",
+      "capacity",
+      "furnishing",
+      "preferredTenant",
+      "amenities",
+    ]
+      .filter((k) => filters[k])
+      .map((k) => [k, filters[k]]),
+  );
+  const count = Object.keys(advanced).length;
+  function readBar() {
+    return Object.fromEntries(new FormData(finder.current));
+  }
+  function clear() {
+    set({});
+    reset(key + 1);
+    order("latest");
+  }
   const nearby = filters.latitude != null;
   const path =
     (nearby ? "properties/nearby?" : "properties?") +
@@ -140,9 +158,10 @@ export function Explore({ notify }) {
         <form
           key={key}
           className="finder"
+          ref={finder}
           onSubmit={(e) => {
             e.preventDefault();
-            search(Object.fromEntries(new FormData(e.currentTarget)));
+            search({ ...advanced, ...readBar() });
           }}
         >
           <div className="bar">
@@ -151,25 +170,22 @@ export function Explore({ notify }) {
               <Field
                 name="city"
                 title="Location"
+                type="search"
+                autoComplete="address-level2"
                 placeholder="Enter a city"
                 optional
               />
             </div>
             <div>
               <Building2 />
-              <Field
-                name="propertyType"
-                title="Property type"
-                options={types}
-                empty="All types"
-                optional
-              />
+              <PropertyType optional />
             </div>
             <div>
               <IndianRupee />
               <Field
                 name="maxRent"
-                title="Monthly budget"
+                title="Max rent (₹)"
+                inputMode="numeric"
                 type="number"
                 min="1"
                 placeholder="Any budget"
@@ -178,7 +194,7 @@ export function Explore({ notify }) {
             </div>
             <button className="primary">
               <Search />
-              Search
+              Search<span className="mobile-search-text">properties</span>
             </button>
           </div>
           <div className="row tools">
@@ -189,20 +205,23 @@ export function Explore({ notify }) {
                 if (!form.reportValidity()) return;
                 if (!navigator.geolocation)
                   return notify(
-                    "Location unavailable. Search by city instead."
+                    "Location unavailable. Search by city instead.",
                   );
                 navigator.geolocation.getCurrentPosition(
                   ({ coords }) => {
                     form.elements.city.value = "";
-                    search(Object.fromEntries(new FormData(form)), {
-                      latitude: coords.latitude,
-                      longitude: coords.longitude,
-                    });
+                    search(
+                      { ...advanced, ...readBar() },
+                      {
+                        latitude: coords.latitude,
+                        longitude: coords.longitude,
+                      },
+                    );
                   },
                   () =>
                     notify(
-                      "Location unavailable. Allow location access or enter a city."
-                    )
+                      "Location unavailable. Allow location access or enter a city.",
+                    ),
                 );
               }}
             >
@@ -211,72 +230,138 @@ export function Explore({ notify }) {
             </button>
             <button
               type="button"
-              aria-expanded={advanced}
-              onClick={() => expand(!advanced)}
+              className="filter-trigger"
+              aria-expanded={panel.visible}
+              aria-haspopup="dialog"
+              aria-controls="filter-panel"
+              onClick={() => {
+                setDraft(readBar());
+                panel.open();
+              }}
             >
               <SlidersHorizontal />
-              Filters
+              Filters{count > 0 && " (" + count + ")"}
             </button>
-            {(advanced || Object.keys(filters).length > 0) && (
-              <button
-                type="button"
-                onClick={() => {
-                  set({});
-                  reset(key + 1);
-                  expand(false);
-                  order("latest");
-                }}
-              >
+            {Object.values(filters).some(Boolean) && (
+              <button type="button" onClick={clear}>
                 Clear all
               </button>
             )}
           </div>
-          <div className="fields" hidden={!advanced}>
-            <Field
-              optional
-              title="Keyword"
-              name="search"
-              placeholder="Title or description"
-            />
-            <Field optional title="State" name="state" />
-            <Field
-              optional
-              title="Minimum rent"
-              name="minRent"
-              type="number"
-              min="1"
-            />
-            <Field
-              optional
-              title="Occupants"
-              name="capacity"
-              type="number"
-              min="1"
-            />
-            <Field
-              optional
-              title="Furnishing"
-              name="furnishing"
-              options={furnishing}
-              empty="All"
-            />
-            <Field
-              optional
-              title="Preferred tenant"
-              name="preferredTenant"
-              options={tenants}
-              empty="All"
-            />
-            <Field
-              optional
-              name="amenities"
-              title="Amenities"
-              placeholder="wifi, parking"
-            />
-            <button className="primary">Apply filters</button>
-          </div>
         </form>
       </section>
+      {panel.visible && (
+        <Panel mode="filter-panel" title="Filters" close={panel.close}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = Object.fromEntries(new FormData(e.currentTarget));
+              if (data.maxRent && Number(data.minRent) > Number(data.maxRent)) {
+                const field = e.currentTarget.elements.minRent;
+                field.setCustomValidity("Minimum rent exceeds maximum rent");
+                field.reportValidity();
+                field.setCustomValidity("");
+                return;
+              }
+              const bar = readBar();
+              bar.maxRent = data.maxRent;
+              finder.current.elements.maxRent.value = data.maxRent;
+              if (nearby && !bar.city)
+                search(
+                  { ...bar, ...data },
+                  { latitude: filters.latitude, longitude: filters.longitude },
+                );
+              else search({ ...bar, ...data });
+              panel.close();
+            }}
+          >
+            <div className="filter-inputs">
+              {(!nearby || draft.city) && (
+                <Field
+                  optional
+                  title="Keyword"
+                  name="search"
+                  defaultValue={filters.search}
+                  placeholder="Title or description"
+                />
+              )}
+              <Field
+                optional
+                title="Min rent (₹)"
+                name="minRent"
+                min="1"
+                type="number"
+                placeholder="No minimum"
+                defaultValue={filters.minRent}
+              />
+              <Field
+                optional
+                title="Max rent (₹)"
+                name="maxRent"
+                min="1"
+                type="number"
+                placeholder="No maximum"
+                defaultValue={draft.maxRent}
+              />
+              <Field
+                optional
+                title="Occupants"
+                name="capacity"
+                type="number"
+                min="1"
+                placeholder="Any"
+                defaultValue={filters.capacity}
+              />
+              <Field
+                optional
+                title="Furnishing"
+                name="furnishing"
+                options={furnishing}
+                empty="All"
+                defaultValue={filters.furnishing}
+              />
+              {(!nearby || draft.city) && (
+                <>
+                  <Field
+                    optional
+                    title="State"
+                    name="state"
+                    placeholder="Any state"
+                    defaultValue={filters.state}
+                  />
+                  <Field
+                    optional
+                    title="Preferred tenant"
+                    name="preferredTenant"
+                    options={tenants}
+                    empty="All"
+                    defaultValue={filters.preferredTenant}
+                  />
+                </>
+              )}
+              <Field
+                optional
+                title="Amenities"
+                name="amenities"
+                placeholder="Wi-Fi, parking"
+                defaultValue={filters.amenities}
+              />
+            </div>
+            <div className="filter-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  clear();
+                  panel.close();
+                }}
+              >
+                Reset
+              </button>
+              <button className="primary">Apply filters</button>
+            </div>
+          </form>
+        </Panel>
+      )}
       <div className="row heading">
         <h2>
           {nearby
@@ -308,128 +393,6 @@ export function Explore({ notify }) {
     </>
   );
 }
-export function Details({ id, user, go, notify }) {
-  return (
-    <Load path={"properties/" + id}>
-      {(p) => (
-        <>
-          <a href="#explore">← Explore properties</a>
-          <div className="columns detail">
-            <section>
-              <Photo p={p} />
-              <Summary p={p} />
-              <p>{p.description}</p>
-              <div className="tags">
-                {p.amenities.map((x) => (
-                  <b key={x}>{x}</b>
-                ))}
-              </div>
-              <p>Preferred tenant · {label(p.preferredTenant)}</p>
-              <p>
-                {p.address.landmark} {p.address.pincode}
-              </p>
-              <h2>Reviews</h2>
-              <Pages
-                path={"reviews/property/" + id}
-                items="reviews"
-                empty="No reviews yet."
-              >
-                {(reviews) =>
-                  reviews.map((r) => (
-                    <div className="panel" key={r._id}>
-                      <strong>
-                        {r.tenant?.fullname} · {r.rating}/5
-                      </strong>
-                      <p>{r.comment}</p>
-                    </div>
-                  ))
-                }
-              </Pages>
-            </section>
-            <aside className="panel">
-              <h2>
-                {money(p.rent)} <small>/ month</small>
-              </h2>
-              <p>Security deposit · {money(p.securityDeposit)}</p>
-              <p>Listed by {p.owner.fullname}</p>
-              {!user ? (
-                <button
-                  className="primary"
-                  onClick={() => {
-                    sessionStorage.returnTo = "property/" + id;
-                    go("login");
-                  }}
-                >
-                  Sign in to book
-                </button>
-              ) : (
-                user.role === "tenant" && (
-                  <>
-                    <Form
-                      submit="Request booking"
-                      action={async (f) => {
-                        await api("bookings/create", "POST", {
-                          ...f,
-                          propertyId: id,
-                          occupants: Number(f.occupants),
-                        });
-                        notify("Request sent to the owner");
-                        go("bookings");
-                      }}
-                    >
-                      <Field
-                        type="date"
-                        title="Move in"
-                        name="startDate"
-                        min={today()}
-                      />
-                      <Field
-                        type="date"
-                        title="Move out"
-                        name="endDate"
-                        min={today()}
-                      />
-                      <Field
-                        name="occupants"
-                        title="Occupants"
-                        type="number"
-                        defaultValue={1}
-                        min="1"
-                        max={p.capacity}
-                      />
-                      <Field
-                        optional
-                        name="message"
-                        title="Message (optional)"
-                        type="textarea"
-                        maxLength={500}
-                      />
-                    </Form>
-                    <button
-                      onClick={async () => {
-                        try {
-                          const c = await api("conversations/create", "POST", {
-                            propertyId: id,
-                          });
-                          go("messages/" + c._id);
-                        } catch (e) {
-                          notify(e.message);
-                        }
-                      }}
-                    >
-                      <MessageCircle />
-                      Message owner
-                    </button>
-                  </>
-                )
-              )}
-            </aside>
-          </div>
-        </>
-      )}
-    </Load>
-  );
-}
 function Editor({ p = {}, done }) {
   const coords = p.location?.coordinates;
   return (
@@ -455,8 +418,8 @@ function Editor({ p = {}, done }) {
             f.amenities
               .split(",")
               .map((x) => x.trim())
-              .filter(Boolean)
-          )
+              .filter(Boolean),
+          ),
         );
         if (f.latitude || f.longitude) {
           if (!f.latitude || !f.longitude)
@@ -466,7 +429,7 @@ function Editor({ p = {}, done }) {
             JSON.stringify({
               type: "Point",
               coordinates: [+f.longitude, +f.latitude],
-            })
+            }),
           );
         }
         d.delete("latitude");
@@ -474,7 +437,7 @@ function Editor({ p = {}, done }) {
         await api(
           "properties/" + (p._id || "add"),
           p._id ? "PATCH" : "POST",
-          d
+          d,
         );
         done("Listing saved");
       }}
@@ -495,8 +458,8 @@ function Editor({ p = {}, done }) {
         maxLength={2000}
       />
       <div className="fields">
+        <PropertyType defaultValue={p.propertyType} />
         {Object.entries({
-          propertyType: types,
           furnishing,
           preferredTenant: tenants,
         }).map(([name, options]) => (
@@ -614,7 +577,7 @@ export function Properties({ show, done, version }) {
                       }
                     >
                       {p.title}
-                    </Form>
+                    </Form>,
                   )
                 }
               >
@@ -632,7 +595,7 @@ export function Properties({ show, done, version }) {
                       submit="Delete permanently"
                     >
                       {p.title}
-                    </Form>
+                    </Form>,
                   )
                 }
               >

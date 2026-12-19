@@ -1,0 +1,224 @@
+.review-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.review-list > .review-card:only-child {
+  grid-column: 1/-1;
+}
+.review-card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px;
+  box-shadow: 0 4px 12px #19387905;
+}
+.review-subject,
+.review-subject p,
+.review-score,
+.review-score span,
+.review-card .actions,
+.hidden-review,
+.rating-input > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.review-subject {
+  gap: 15px;
+}
+.review-subject h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+}
+.review-subject p {
+  margin: 5px 0 0;
+  gap: 4px;
+  font-size: 14px;
+  text-transform: capitalize;
+}
+.review-subject p svg {
+  width: 15px;
+  height: 16px;
+}
+.review-subject img,
+.review-subject > span {
+  width: 66px;
+  height: 66px;
+  border-radius: 14px;
+  background: #ecf2ff;
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.review-score {
+  margin: 18px 0 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.review-score span {
+  gap: 3px;
+}
+.review-score svg,
+.rating-input svg {
+  color: #d8e0ec;
+  fill: currentColor;
+}
+.review-score .filled,
+.rating-input .filled {
+  color: #f5a617;
+}
+.review-card time {
+  font-size: 13px;
+  color: var(--muted);
+}
+.review-card .review-comment {
+  color: #354863;
+  white-space: pre-wrap;
+  line-height: 1.7;
+  margin: 0 0 18px;
+  overflow-wrap: anywhere;
+}
+.review-card .actions {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.review-card .actions button {
+  color: var(--blue);
+  background: #edf3ff;
+  border: 0;
+  min-height: 44px;
+}
+.review-card .actions .remove-review {
+  color: #b22f3b;
+  background: #fff3f3;
+}
+.review-card .actions button:hover {
+  filter: brightness(0.96);
+}
+.hidden-review {
+  margin-bottom: 16px;
+  color: #804709;
+  background: #fff5de;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 14px;
+}
+.rating-input {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.rating-input legend {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0;
+}
+.rating-input > div {
+  gap: 1px;
+}
+.rating-input label {
+  position: relative;
+  width: min(44px, 13vw);
+  height: 46px;
+  place-items: center;
+  cursor: pointer;
+}
+.rating-input input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.rating-input label:focus-within {
+  outline: 2px solid var(--blue);
+  border-radius: 8px;
+}
+.rating-input svg {
+  height: 28px;
+  width: 28px;
+}
+.rating-input span {
+  margin-left: 8px;
+  font-weight: 700;
+}
+.public-review {
+  margin-top: 14px;
+  padding: 18px;
+}
+.public-review .review-subject img,
+.public-review .review-subject > span {
+  height: 40px;
+  width: 40px;
+  border-radius: 100%;
+}
+.public-review .review-subject h3 {
+  font-size: 16px;
+}
+.public-review .review-score {
+  margin: 12px 0;
+}
+.public-review .review-comment {
+  margin: 0;
+}
+.review-empty {
+  text-align: center;
+  padding: 42px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: white;
+}
+.review-empty svg {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  padding: 12px;
+  color: var(--blue);
+  background: #edf3ff;
+  margin-bottom: 12px;
+}
+.review-empty h2 {
+  font-size: 21px;
+}
+.review-empty p {
+  max-width: 350px;
+  margin: 10px auto 18px;
+}
+@media (max-width: 790px) {
+  .review-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .review-card {
+    padding: 17px;
+  }
+  .review-subject {
+    gap: 12px;
+  }
+  .review-subject h3 {
+    font-size: 17px;
+  }
+  .review-subject img,
+  .review-subject > span {
+    width: 58px;
+    height: 60px;
+  }
+  .review-card .actions button {
+    flex: 1;
+  }
+  .review-card .actions .remove-review {
+    flex: 1.5;
+  }
+  .review-score svg {
+    width: 17px;
+  }
+}

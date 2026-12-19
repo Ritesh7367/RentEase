@@ -1,20 +1,14 @@
-import { useEffect, useState, useRef } from "react";
-import { io } from "socket.io-client";
-import { Send } from "lucide-react";
-import {
-  api,
-  query,
-  label,
-  money,
-  date,
-  socketToken,
-  renew,
-  today,
-} from "./api";
+import { ReviewCard, RatingInput } from "./ReviewCard";
+import { useState } from "react";
+
+import { Building2, Users, CalendarDays, Star } from "lucide-react";
+import "./Bookings.css";
+import { api, query, label, money, date, today } from "./api";
 import { Field, Form, Pages, Load } from "./UI";
 import { PropertyCard } from "./Properties";
 
 function Action({
+  className,
   text,
   path,
   reason,
@@ -26,6 +20,7 @@ function Action({
 }) {
   return (
     <button
+      className={className}
       onClick={() =>
         show(
           text + "?",
@@ -45,7 +40,7 @@ function Action({
                 maxLength={500}
               />
             )}
-          </Form>
+          </Form>,
         )
       }
     >
@@ -66,12 +61,7 @@ function ReviewEditor({ bookingId, r, done }) {
         done("Review saved");
       }}
     >
-      <Field
-        name="rating"
-        title="Rating out of 5"
-        options={["5", "4", "3", "2", "1"]}
-        defaultValue={r?.rating}
-      />
+      <RatingInput initial={r?.rating} />
       <Field
         name="comment"
         title="Your review (10–1000 characters)"
@@ -84,6 +74,79 @@ function ReviewEditor({ bookingId, r, done }) {
   );
 }
 const statuses = ["pending", "approved", "rejected", "cancelled", "completed"];
+function BookingSummary({ booking: b }) {
+  const [broken, setBroken] = useState(false);
+  const photo = b.property?.images?.[0]?.url;
+  const reason = b.rejectionReason || b.cancellationReason;
+  return (
+    <>
+      <div className="stay-head">
+        {photo && !broken ? (
+          <img
+            src={photo}
+            alt=""
+            loading="lazy"
+            onError={() => setBroken(true)}
+          />
+        ) : (
+          <span className="stay-icon">
+            <Building2 />
+          </span>
+        )}
+        <div>
+          <span className={"stay-status " + b.status}>{label(b.status)}</span>
+          <h2>{b.property?.title || "Property unavailable"}</h2>
+        </div>
+      </div>
+      <dl className="stay-facts">
+        <div>
+          <dt>
+            <CalendarDays />
+            Move in
+          </dt>
+          <dd>{date(b.startDate)}</dd>
+        </div>
+        <div>
+          <dt>
+            <CalendarDays />
+            Move out
+          </dt>
+          <dd>{date(b.endDate)}</dd>
+        </div>
+        <div>
+          <dt>Monthly rent</dt>
+          <dd>{money(b.monthlyRent)}</dd>
+        </div>
+        <div>
+          <dt>Deposit</dt>
+          <dd>{money(b.securityDeposit)}</dd>
+        </div>
+      </dl>
+      <div className="stay-people">
+        <span>
+          <Users />
+          {b.occupants} {b.occupants === 1 ? "occupant" : "occupants"}
+        </span>
+        {b.tenant?.fullname && <span>Tenant · {b.tenant.fullname}</span>}
+        {b.owner?.fullname && <span>Owner · {b.owner.fullname}</span>}
+      </div>
+      {b.message && (
+        <details className="stay-note">
+          <summary>Booking message</summary>
+          <p>{b.message}</p>
+        </details>
+      )}
+      {reason && (
+        <p className="stay-reason">
+          <strong>
+            {b.rejectionReason ? "Rejection" : "Cancellation"} reason
+          </strong>{" "}
+          {reason}
+        </p>
+      )}
+    </>
+  );
+}
 export function Bookings(props) {
   const { user, version, show, done } = props;
   const [status, set] = useState("");
@@ -96,11 +159,12 @@ export function Bookings(props) {
       : "bookings/my-bookings";
   return (
     <>
-      <div className="row heading">
+      <div className="row heading bookings-title">
         <h1>Bookings</h1>
         <Field
           optional
           name="status"
+          aria-label="Filter by booking status"
           empty="All statuses"
           options={statuses}
           onChange={(e) => set(e.target.value)}
@@ -119,6 +183,7 @@ export function Bookings(props) {
             const act = (action, reason) => (
               <Action
                 {...props}
+                className={action}
                 subject={b.property?.title}
                 path={"bookings/" + b._id + "/" + action}
                 text={label(action) + " booking"}
@@ -126,28 +191,10 @@ export function Bookings(props) {
               />
             );
             return (
-              <article className="panel" key={b._id}>
-                <div className="row heading">
-                  <h2>{b.property?.title || "Property unavailable"}</h2>
-                  <b>{label(b.status)}</b>
-                </div>
-                <p>
-                  {date(b.startDate)} – {date(b.endDate)} · {b.occupants}{" "}
-                  occupant(s)
-                </p>
-                <p>
-                  {money(b.monthlyRent)}/month · {money(b.securityDeposit)}{" "}
-                  deposit
-                </p>
-                <p>
-                  {[b.tenant?.fullname, b.owner?.fullname]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                <p>{b.message}</p>
-                <p>{b.rejectionReason || b.cancellationReason}</p>
+              <article className="panel stay" key={b._id}>
+                <BookingSummary booking={b} />
                 {!admin && (
-                  <div className="actions">
+                  <div className={"stay-actions " + b.status}>
                     {owner && pending && (
                       <>
                         {act("approve")}
@@ -166,7 +213,7 @@ export function Bookings(props) {
                         onClick={() =>
                           show(
                             "Review your stay",
-                            <ReviewEditor bookingId={b._id} done={done} />
+                            <ReviewEditor bookingId={b._id} done={done} />,
                           )
                         }
                       >
@@ -190,7 +237,7 @@ export function Reviews(props) {
   return (
     <>
       <div className="row heading">
-        <h1>Reviews</h1>
+        <h1>{admin ? "Reviews" : "My reviews"}</h1>
         {admin && (
           <select aria-label="Visibility" onChange={(e) => set(e.target.value)}>
             <option value="">All reviews</option>
@@ -206,54 +253,66 @@ export function Reviews(props) {
             : "reviews/my-reviews"
         }
         items="reviews"
+        empty={
+          <div className="review-empty">
+            <Star />
+            <h2>{admin ? "No matching reviews" : "No reviews yet"}</h2>
+            {!admin && (
+              <>
+                <p>
+                  After a completed stay, open your booking to share a review.
+                </p>
+                <a href="#bookings">View bookings →</a>
+              </>
+            )}
+          </div>
+        }
         version={version}
       >
-        {(rows) =>
-          rows.map((r) => (
-            <article className="panel" key={r._id}>
-              <h2>
-                {r.property?.title} · {r.rating}/5
-              </h2>
-              <p>
-                {r.tenant?.fullname} {r.isHidden && " · Hidden"}
-              </p>
-              <p>{r.comment}</p>
-              <p>{r.hiddenReason}</p>
-              <div className="actions">
-                {admin ? (
-                  <Action
-                    {...props}
-                    text={r.isHidden ? "Restore review" : "Hide review"}
-                    subject={r.comment}
-                    path={
-                      "admin/reviews/" +
-                      r._id +
-                      (r.isHidden ? "/restore" : "/hide")
-                    }
-                    reason={!r.isHidden && "hiddenReason"}
-                  />
-                ) : (
-                  <>
-                    <button
-                      onClick={() =>
-                        show("Edit review", <ReviewEditor r={r} done={done} />)
-                      }
-                    >
-                      Edit
-                    </button>
+        {(rows) => (
+          <div className="review-list">
+            {rows.map((r) => (
+              <ReviewCard key={r._id} review={r}>
+                <div className="actions">
+                  {admin ? (
                     <Action
                       {...props}
-                      text="Delete review"
-                      method="DELETE"
+                      text={r.isHidden ? "Restore review" : "Hide review"}
                       subject={r.comment}
-                      path={"reviews/" + r._id}
+                      path={
+                        "admin/reviews/" +
+                        r._id +
+                        (r.isHidden ? "/restore" : "/hide")
+                      }
+                      reason={!r.isHidden && "hiddenReason"}
                     />
-                  </>
-                )}
-              </div>
-            </article>
-          ))
-        }
+                  ) : (
+                    <>
+                      <button
+                        onClick={() =>
+                          show(
+                            "Edit review",
+                            <ReviewEditor r={r} done={done} />,
+                          )
+                        }
+                      >
+                        Edit
+                      </button>
+                      <Action
+                        {...props}
+                        text="Delete review"
+                        className="remove-review"
+                        method="DELETE"
+                        subject={r.comment}
+                        path={"reviews/" + r._id}
+                      />
+                    </>
+                  )}
+                </div>
+              </ReviewCard>
+            ))}
+          </div>
+        )}
       </Pages>
     </>
   );
@@ -276,7 +335,7 @@ export function Admin(props) {
                     .map(([k, v]) => (
                       <p className="row heading" key={k}>
                         {label(
-                          k.replace(/[A-Z]/g, (m) => " " + m.toLowerCase())
+                          k.replace(/[A-Z]/g, (m) => " " + m.toLowerCase()),
                         )}
                         <strong>{v}</strong>
                       </p>
@@ -356,170 +415,10 @@ export function Admin(props) {
                   <b>{label(x.status)}</b>
                 )}
               </PropertyCard>
-            )
+            ),
           )
         }
       </Pages>
-    </>
-  );
-}
-function Thread({ messages, user, id, notify }) {
-  const end = useRef();
-  const last = messages.at(-1)?._id;
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
-    const incoming = messages.findLast(
-      (m) => (m.sender?._id || m.sender) !== user._id && !m.isRead
-    );
-    if (incoming)
-      api("messages/" + id + "/read", "PATCH", {
-        lastMessageId: incoming._id,
-      }).catch((e) => notify(e.message));
-  }, [id, last, messages, user, notify]);
-  return (
-    <div className="thread">
-      {messages.map((m) => (
-        <p
-          className={(m.sender?._id || m.sender) === user._id ? "mine" : ""}
-          key={m._id}
-        >
-          {m.content}
-          <small>
-            {new Date(m.createdAt).toLocaleString()} {m.isRead ? " · Read" : ""}
-          </small>
-        </p>
-      ))}
-      <div ref={end} />
-    </div>
-  );
-}
-export function Messages({ user, id, notify }) {
-  const [version, refresh] = useState(0),
-    [live, set] = useState(false);
-  const other = user.role === "tenant" ? "owner" : "tenant";
-  useEffect(() => {
-    let stopped = false,
-      socket;
-    const reload = () => refresh((x) => x + 1);
-    async function start() {
-      try {
-        const token = await socketToken();
-        if (stopped) return;
-        socket = io({ auth: { token }, transports: ["websocket"] });
-        socket.on("connect", () => {
-          set(true);
-          reload();
-        });
-        socket.on("disconnect", () => set(false));
-        socket.on("newMessage", reload);
-        socket.on("messagesRead", reload);
-        socket.on("sessionExpired", async () => {
-          try {
-            socket.auth = { token: await renew() };
-            if (!stopped) socket.connect();
-          } catch {
-            set(false);
-          }
-        });
-      } catch {
-        if (!stopped) set(false);
-      }
-    }
-    start();
-    return () => {
-      stopped = true;
-      socket?.disconnect();
-    };
-  }, []);
-  useEffect(() => {
-    if (!live) {
-      const timer = setInterval(() => {
-        if (!document.hidden) refresh((x) => x + 1);
-      }, 20000);
-      return () => clearInterval(timer);
-    }
-  }, [live]);
-  return (
-    <>
-      <div className="row heading">
-        <h1>Messages</h1>
-        <button onClick={() => refresh(version + 1)}>Refresh</button>
-      </div>
-      <div className="columns">
-        <section className="panel">
-          <Load path="messages/unread-count" version={version}>
-            {(d) => <p>{d.totalUnreadMessages} unread</p>}
-          </Load>
-          <Pages
-            path="conversations/my-conversations"
-            items="conversations"
-            version={version}
-            empty="No conversations yet."
-          >
-            {(rows) =>
-              rows.map((c) => (
-                <a
-                  className={"chat " + (id === c._id ? "active" : "")}
-                  key={c._id}
-                  href={"#messages/" + c._id}
-                >
-                  {c.property?.title} · {c[other]?.fullname}
-                  <p>
-                    {c.lastMessage?.content}{" "}
-                    {c.unreadCount > 0 && <b>{c.unreadCount}</b>}
-                  </p>
-                </a>
-              ))
-            }
-          </Pages>
-        </section>
-        {id ? (
-          <section className="panel" key={id}>
-            <Load path={"conversations/" + id}>
-              {(c) => (
-                <h2>
-                  {c[other]?.fullname} · {c.property?.title}
-                </h2>
-              )}
-            </Load>
-            <Pages
-              path={"messages/" + id}
-              version={version}
-              items="messages"
-              empty="Start the conversation."
-            >
-              {(rows) => (
-                <Thread messages={rows} user={user} id={id} notify={notify} />
-              )}
-            </Pages>
-            <Form
-              submit={
-                <>
-                  <Send /> Send
-                </>
-              }
-              action={async (f, d, form) => {
-                await api("messages/send", "POST", {
-                  conversationId: id,
-                  content: f.content,
-                  clientMessageId: crypto.randomUUID(),
-                });
-                form.reset();
-                refresh((x) => x + 1);
-              }}
-            >
-              <Field
-                title="Message"
-                name="content"
-                maxLength={2000}
-                type="textarea"
-              />
-            </Form>
-          </section>
-        ) : (
-          <div className="blank">Select a conversation</div>
-        )}
-      </div>
     </>
   );
 }
