@@ -282,10 +282,10 @@
 .quick-book {
   display: none;
 }
-@media (min-width: 791px) and (min-height: 750px) {
+@media (min-width: 791px) and (min-height: 831px) {
   .reservation {
     position: sticky;
-    top: 16px;
+    top: calc(var(--navbar-height) + 16px);
   }
 }
 @media (max-width: 790px) {

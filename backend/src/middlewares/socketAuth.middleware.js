@@ -61,7 +61,7 @@ const verifySocketJWT = async (socket, next) => {
         const user = await User.findById(
             decoded._id
         ).select(
-            "_id username fullname role isBlocked"
+            "_id username fullname role isBlocked sessionVersion"
         );
 
         if (!user) {
@@ -69,6 +69,9 @@ const verifySocketJWT = async (socket, next) => {
                 new Error("User not found")
             );
         }
+
+        if ((decoded.sessionVersion ?? 0) !== user.sessionVersion) return next(new Error("Session expired"));
+        socket.data.sessionVersion = user.sessionVersion;
 
         // 4. Check blocked status
 

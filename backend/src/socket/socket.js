@@ -27,6 +27,7 @@ const verifyActiveUser = async (socket) => {
     const exist = await User.exists({
         _id: user._id,
         role: user.role,
+        ...(socket.data.sessionVersion ? {sessionVersion:socket.data.sessionVersion} : {sessionVersion:{$in:[0,null]}}),
         isBlocked: false
     });
 

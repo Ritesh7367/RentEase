@@ -1,3 +1,7 @@
+import VerifyForm from "./VerifyForm";
+import { About, Contact } from "./InfoPages";
+import HomeFooter from "./HomeFooter";
+import ResetPassword from "./ResetPassword";
 import { Auth } from "./Auth";
 import Panel from "./Panel";
 import { usePanel } from "./usePanel";
@@ -6,6 +10,7 @@ import {
   Menu,
   LogOut,
   Camera,
+  Check,
   Pencil,
   Mail,
   Phone,
@@ -150,6 +155,21 @@ function Profile({ user, setUser, logout, notify }) {
                 {user.email}
               </div>
             </div>
+            <div className="email-state">
+              {user.emailVerified ? (
+                <>
+                  <Check />
+                  Email verified
+                </>
+              ) : (
+                <>
+                  <button onClick={() => open("Verify email")}>
+                    Verify email
+                  </button>
+                  <small>Verify to receive email notifications.</small>
+                </>
+              )}
+            </div>
             <div className="contact-row">
               <Phone />
               <div>
@@ -183,9 +203,16 @@ function Profile({ user, setUser, logout, notify }) {
       </div>
       {panel.visible && (
         <Panel mode="profile-panel" title={section} close={panel.close}>
-          {section === "Edit profile" ? (
-            <Form
-              submit="Save changes"
+          {section === "Edit profile" || section === "Verify email" ? (
+            <VerifyForm
+              scope="profile"
+              currentEmail={user.email}
+              verifyExisting={section === "Verify email"}
+              submit={
+                section === "Verify email"
+                  ? "Send verification code"
+                  : "Save changes"
+              }
               action={async (f) =>
                 save(
                   await api("users/updateprofile", "PATCH", f),
@@ -193,8 +220,17 @@ function Profile({ user, setUser, logout, notify }) {
                 )
               }
             >
-              <Identity user={user} />
-            </Form>
+              {section === "Verify email" ? (
+                <Field
+                  name="email"
+                  title="Email address"
+                  type="email"
+                  defaultValue={user.email}
+                />
+              ) : (
+                <Identity user={user} />
+              )}
+            </VerifyForm>
           ) : section === "Profile photo" ? (
             <PhotoEditor save={save} />
           ) : (
@@ -385,8 +421,12 @@ export default function App() {
     );
   }
   function screen() {
+    if (page === "about") return <About user={user} />;
+    if (page === "contact") return <Contact user={user} />;
     if (page === "property" && id) return <Details {...props} id={id} />;
     if (page === "explore") return <Explore {...props} />;
+    if (!user && page === "forgot-password")
+      return <ResetPassword notify={notify} />;
     if (!user)
       return (
         <Auth
@@ -454,6 +494,9 @@ export default function App() {
         </Panel>
       )}
       <main key={page === "messages" ? page : route}>{screen()}</main>
+      {["explore", "about", "contact"].includes(page) && (
+        <HomeFooter user={user} links={links} page={page} />
+      )}
       {modal && (
         <Modal title={modal.title} close={() => open(null)}>
           {modal.content}

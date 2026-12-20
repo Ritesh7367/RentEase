@@ -40,7 +40,7 @@ export async function api(path, method = "GET", data, retry = true) {
       { status: response.status }
     );
   if (result.data?.accessToken) token = result.data.accessToken;
-  if (path === "users/logout" || path === "users/changepassword") token = null;
+  if (path === "users/logout" || path === "users/changepassword" || path === "users/reset/complete") token = null;
   return result.data;
 }
 export const label = (s) =>

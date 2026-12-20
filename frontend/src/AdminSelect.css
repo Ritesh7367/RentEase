@@ -137,3 +137,62 @@
     font-size: 16px;
   }
 }
+
+.admin-select > button {
+  min-height: 46px;
+  width: 100%;
+}
+.admin-select > button:hover {
+  border-color: #76b9b0;
+}
+.admin-select.compact-choice {
+  flex: none;
+  max-width: 100%;
+}
+.compact-choice > button {
+  font-size: 14px;
+  gap: 10px;
+  background: white;
+  padding: 9px 12px;
+  min-width: 145px;
+}
+.filter-inputs .admin-select button,
+.listing-editor .admin-select button {
+  font-size: 15px;
+  padding-inline: 10px;
+  min-height: 48px;
+}
+.listing-editor .admin-select button {
+  font-size: 16px;
+}
+.filter-choice:not([aria-pressed="true"]):hover {
+  background: #edf3ff;
+  color: var(--blue);
+}
+.filter-choice:not([aria-pressed="true"]):hover svg {
+  color: var(--blue);
+}
+@media (max-width: 560px) {
+  .compact-choice > button {
+    font-size: 13px;
+    min-width: 0;
+    gap: 5px;
+    padding: 9px;
+  }
+  .heading:has(.compact-choice) {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .filter-inputs .admin-select > button {
+    font-size: 14px;
+    padding-inline: 8px;
+  }
+  .filter-inputs .admin-select:has([name="preferredTenant"]) button {
+    white-space: normal;
+  }
+  .filter-inputs .admin-select button span {
+    white-space: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,3 +1,4 @@
+import { notifyUser, notifyListing } from "../services/notifications.service.js";
 import mongoose from "mongoose";
 import { User } from "../models/user.model.js";
 import { Property } from "../models/property.model.js";
@@ -479,6 +480,7 @@ const updateUserStatus = asyncHandler(async (req, res) => {
         }
     }
     
+    void notifyUser(updated._id, "Account status changed", isBlocked?"Your RentEase account has been blocked. Contact support if you need help.":"Your RentEase account is active again.");
     return res.status(200).json(
         new ApiResponse(
             200,
@@ -716,6 +718,7 @@ const approveProperty = asyncHandler(async (req, res) => {
     prop.reviewedAt = new Date();
 
     await prop.save();
+    void notifyListing(prop);
 
     return res.status(200).json(
         new ApiResponse(
@@ -766,6 +769,7 @@ const rejectProperty = asyncHandler(async (req, res) => {
     prop.reviewedAt = new Date();
 
     await prop.save();
+    void notifyListing(prop);
 
     return res.status(200).json(
         new ApiResponse(
@@ -1218,6 +1222,7 @@ const hideReview = asyncHandler(async (req, res) => {
     review.hiddenAt = new Date();
 
     await review.save();
+    void notifyUser(review.tenant, review.isHidden?"Review hidden":"Review restored", "Your property review was "+(review.isHidden?"hidden":"restored")+". See Reviews for details.");
 
     // 4. Send response
 
@@ -1263,6 +1268,7 @@ const restoreReview = asyncHandler(async (req, res) => {
     review.hiddenAt = undefined;
 
     await review.save();
+    void notifyUser(review.tenant, review.isHidden?"Review hidden":"Review restored", "Your property review was "+(review.isHidden?"hidden":"restored")+". See Reviews for details.");
 
     // 3. Send response
 

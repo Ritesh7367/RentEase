@@ -1,6 +1,16 @@
 import { useState, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
+  Armchair,
+  Sofa,
+  PackageOpen,
+  GraduationCap,
+  BriefcaseBusiness,
+  Users,
+  CalendarPlus,
+  CalendarClock,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
   Check,
   ChevronDown,
   X,
@@ -26,6 +36,17 @@ import { usePanel } from "./usePanel";
 import "./AdminSelect.css";
 
 const icons = {
+  furnished: Sofa,
+  "semi-furnished": Armchair,
+  unfurnished: PackageOpen,
+  any: Users,
+  family: House,
+  students: GraduationCap,
+  "working-professionals": BriefcaseBusiness,
+  latest: CalendarPlus,
+  oldest: CalendarClock,
+  "rent-low": ArrowUpNarrowWide,
+  "rent-high": ArrowDownWideNarrow,
   tenant: UserRound,
   owner: Building2,
   admin: ShieldCheck,
@@ -78,7 +99,7 @@ function FilterOptions({ name, title, items, value, anchor, close, choose }) {
     }
     dialog.showModal();
     position();
-    dialog.querySelector("[aria-pressed=true]")?.focus({ preventScroll: true });
+    dialog.querySelector("[aria-pressed=true]")?.focus();
     window.addEventListener("resize", position);
     return () => {
       window.removeEventListener("resize", position);
@@ -144,45 +165,73 @@ function FilterOptions({ name, title, items, value, anchor, close, choose }) {
   );
 }
 
-export default function AdminSelect({
+export default function ChoiceField({
   name,
   title,
   empty,
   options,
   defaultValue,
+  value: controlled,
+  onValueChange,
+  compact = false,
+  inline = false,
 }) {
-  const [value, choose] = useState(defaultValue ?? "");
+  const items = options.map((o) =>
+    Array.isArray(o)
+      ? o
+      : [
+          o,
+          o === "any" && name === "preferredTenant"
+            ? "No preference"
+            : label(o),
+        ],
+  );
+  if (empty)
+    items.unshift(["", name === "preferredTenant" ? "All listings" : empty]);
+  const [local, setLocal] = useState(defaultValue ?? items[0][0]);
+  const value = controlled ?? local;
+  const current = items.find(([key]) => key === value)?.[1] ?? items[0][1];
   const anchor = useRef(null);
-  const panel = usePanel("admin-" + name);
-  const items = [
-    ["", empty],
-    ...options.map((option) =>
-      Array.isArray(option) ? option : [option, label(option)],
-    ),
-  ];
-  const current = items.find(([key]) => key === value)?.[1] || empty;
+  const panel = usePanel("select-" + name);
+  function choose(next) {
+    setLocal(next);
+    onValueChange?.(next);
+  }
+  const trigger = (
+    <button
+      type="button"
+      ref={anchor}
+      aria-label={title + ", " + current}
+      aria-expanded={panel.visible}
+      aria-haspopup="dialog"
+      className={inline ? "type-select" : value && empty ? "chosen" : ""}
+      onClick={panel.open}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+          e.preventDefault();
+          panel.open();
+        }
+      }}
+    >
+      {inline && <span>{title}</span>}
+      <span>{current}</span>
+      {!inline && <ChevronDown />}
+    </button>
+  );
   return (
-    <section className="admin-select">
-      <span>{title}</span>
-      <input type="hidden" name={name} value={value} />
-      <button
-        type="button"
-        ref={anchor}
-        aria-label={title + ", " + current}
-        aria-expanded={panel.visible}
-        aria-haspopup="dialog"
-        className={value ? "chosen" : ""}
-        onClick={panel.open}
-        onKeyDown={(e) => {
-          if (["ArrowUp", "ArrowDown"].includes(e.key)) {
-            e.preventDefault();
-            panel.open();
-          }
-        }}
-      >
-        <span>{current}</span>
-        <ChevronDown />
-      </button>
+    <>
+      {inline ? (
+        <>
+          <input type="hidden" name={name} value={value} />
+          {trigger}
+        </>
+      ) : (
+        <span className={"admin-select" + (compact ? " compact-choice" : "")}>
+          <input type="hidden" name={name} value={value} />
+          {!compact && <span>{title}</span>}
+          {trigger}
+        </span>
+      )}
       {panel.visible &&
         createPortal(
           <FilterOptions
@@ -191,6 +240,6 @@ export default function AdminSelect({
           />,
           document.body,
         )}
-    </section>
+    </>
   );
 }

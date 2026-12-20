@@ -1,3 +1,4 @@
+import { notifyUser } from "../services/notifications.service.js";
 import mongoose from "mongoose";
 import { Review } from "../models/review.model.js";
 import { Booking } from "../models/booking.model.js";
@@ -58,6 +59,7 @@ const createReview=asyncHandler(async (req,res)=>{
         comment:comment.trim()
     })
 
+    void notifyUser(booking.owner,"New property review","A tenant reviewed your property. Open its details in RentEase to read the review.");
     res
     .status(201)
     .json(new ApiResponse(201,{_id: review._id,

@@ -1,3 +1,4 @@
+import { notifyListing } from "../services/notifications.service.js";
 import mongoose from "mongoose";
 import fs from "node:fs/promises";
 import { Booking } from "../models/booking.model.js";
@@ -353,6 +354,7 @@ const addProperty = asyncHandler(async (req, res) => {
         // Remove remaining temporary files
         await cleanFiles(files);
     }
+    void notifyListing(property);
     return res.status(201).json(
         new ApiResponse(
             201,

@@ -1,3 +1,4 @@
+import VerifyForm from "./VerifyForm";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -32,7 +33,8 @@ export function Auth({ register, login, go, notify }) {
   const [show, toggle] = useState(false);
   const [role, choose] = useState("tenant");
   const owner = register && role === "owner";
-  const submit = register ? "Create account" : "Sign in";
+  const AccountForm = register ? VerifyForm : Form;
+  const submit = register ? "Send verification code" : "Sign in";
   async function authenticate(f) {
     if (register) {
       await api("users/register", "POST", f);
@@ -76,7 +78,8 @@ export function Auth({ register, login, go, notify }) {
             ? "Choose how you’ll use RentEase."
             : "Sign in to your RentEase account."}
         </p>
-        <Form
+        <AccountForm
+          {...(register ? { scope: "register" } : {})}
           className="auth-form"
           submit={
             <>
@@ -176,7 +179,12 @@ export function Auth({ register, login, go, notify }) {
               {show ? <EyeOff /> : <Eye />}
             </button>
           </Input>
-        </Form>
+          {!register && (
+            <a className="forgot-link" href="#forgot-password">
+              Forgot password?
+            </a>
+          )}
+        </AccountForm>
         <p className="auth-switch">
           {register ? "Already have an account?" : "New to RentEase?"}{" "}
           <a href={register ? "#login" : "#register"}>

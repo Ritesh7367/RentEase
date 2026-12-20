@@ -1,5 +1,5 @@
 import DateRange from "./DatePicker";
-import AdminSelect from "./AdminSelect";
+import ChoiceField from "./AdminSelect";
 import { useState } from "react";
 import {
   Users,
@@ -195,14 +195,14 @@ function Filters({ page, filters, apply }) {
       )}
       {users && (
         <>
-          <AdminSelect
+          <ChoiceField
             title="Role"
             options={["tenant", "owner", "admin"]}
             empty="All roles"
             name="role"
             defaultValue={filters.role}
           />
-          <AdminSelect
+          <ChoiceField
             title="Account status"
             name="isBlocked"
             empty="All accounts"
@@ -223,7 +223,7 @@ function Filters({ page, filters, apply }) {
             placeholder="Any city"
             defaultValue={filters.city}
           />
-          <AdminSelect
+          <ChoiceField
             title="Property type"
             name="propertyType"
             empty="All types"
@@ -233,7 +233,7 @@ function Filters({ page, filters, apply }) {
         </>
       )}
       {(properties || page === "bookings") && (
-        <AdminSelect
+        <ChoiceField
           name="status"
           title="Status"
           empty="All statuses"
@@ -244,7 +244,7 @@ function Filters({ page, filters, apply }) {
       {page === "bookings" && <DateRange filters={filters} />}
       {page === "reviews" && (
         <>
-          <AdminSelect
+          <ChoiceField
             title="Visibility"
             name="isHidden"
             empty="All reviews"
@@ -254,7 +254,7 @@ function Filters({ page, filters, apply }) {
             ]}
             defaultValue={filters.isHidden}
           />
-          <AdminSelect
+          <ChoiceField
             title="Rating"
             name="rating"
             empty="All ratings"

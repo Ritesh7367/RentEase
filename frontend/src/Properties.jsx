@@ -187,7 +187,7 @@ export function Explore({ notify }) {
   return (
     <div className="discover">
       <section className="hero">
-        <h1>
+        <h1 id="explore-title" tabIndex={-1}>
           Find your next
           <br />
           <span>home.</span>
@@ -196,6 +196,8 @@ export function Explore({ notify }) {
         <form
           key={key}
           className="finder"
+          id="property-search"
+          tabIndex={-1}
           ref={finder}
           onSubmit={(e) => {
             e.preventDefault();
@@ -400,7 +402,7 @@ export function Explore({ notify }) {
           </form>
         </Panel>
       )}
-      <div className="row heading">
+      <div className="row heading" id="property-results" tabIndex={-1}>
         <h2>
           {nearby
             ? "Within 5 km"
@@ -409,16 +411,19 @@ export function Explore({ notify }) {
               : "Available properties"}
         </h2>
         {!nearby && (
-          <select
-            aria-label="Sort results"
+          <Field
+            name="sort"
+            title="Sort results"
+            compact
             value={sort}
-            onChange={(e) => order(e.target.value)}
-          >
-            <option value="latest">Newest first</option>
-            <option value="rent-low">Lowest rent</option>
-            <option value="rent-high">Highest rent</option>
-            <option value="oldest">Oldest first</option>
-          </select>
+            onValueChange={order}
+            options={[
+              ["latest", "Newest first"],
+              ["rent-low", "Lowest rent"],
+              ["rent-high", "Highest rent"],
+              ["oldest", "Oldest first"],
+            ]}
+          />
         )}
       </div>
 

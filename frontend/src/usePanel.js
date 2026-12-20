@@ -3,14 +3,18 @@ import { useState, useEffect } from "react";
 export function usePanel(name) {
   const [visible, set] = useState(false);
   useEffect(() => {
-    const dismiss = () => set(false);
+    // Back from a nested picker returns to the still-open parent sheet.
+    const dismiss = (event) => {
+      if (event.type === "popstate" && event.state?.rentPanel === name) return;
+      set(false);
+    };
     window.addEventListener("popstate", dismiss);
     window.addEventListener("hashchange", dismiss);
     return () => {
       window.removeEventListener("popstate", dismiss);
       window.removeEventListener("hashchange", dismiss);
     };
-  }, []);
+  }, [name]);
   function open() {
     if (visible) return;
     history.pushState({ rentPanel: name }, "");

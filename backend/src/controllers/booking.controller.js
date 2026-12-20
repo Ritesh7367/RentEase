@@ -1,3 +1,4 @@
+import { notifyBooking } from "../services/notifications.service.js";
 import mongoose from "mongoose";
 import { Booking } from "../models/booking.model.js";
 import { Property } from "../models/property.model.js";
@@ -445,6 +446,7 @@ try {
     await session.endSession();
 }
 
+    void notifyBooking(book);
     return res.status(201).json(
         new ApiResponse(
             201,
@@ -629,6 +631,7 @@ const approveBooking = asyncHandler(async (req, res) => {
         await session.endSession();
     }
 
+    void notifyBooking(book);
     return res.status(200).json(
         new ApiResponse(
             200,
@@ -678,6 +681,7 @@ const rejectBooking = asyncHandler(async (req, res) => {
 
     await book.save();
 
+    void notifyBooking(book);
     return res.status(200).json(
         new ApiResponse(
             200,
@@ -775,6 +779,7 @@ const cancelBooking = asyncHandler(async (req, res) => {
 
     await book.save();
 
+    void notifyBooking(book);
     return res.status(200).json(
         new ApiResponse(
             200,
@@ -838,6 +843,7 @@ const completeBooking = asyncHandler(async (req, res) => {
 
     await book.save();
 
+    void notifyBooking(book);
     return res.status(200).json(
         new ApiResponse(
             200,

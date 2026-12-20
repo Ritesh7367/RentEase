@@ -43,6 +43,10 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
         throw new ApiError(401, "User not found");
     }
 
+    if ((decodedToken.sessionVersion ?? 0) !== user.sessionVersion) {
+        throw new ApiError(401, "Session expired. Sign in again.");
+    }
+
     if (user.isBlocked) {
         throw new ApiError(403, "Your account has been blocked");
     }

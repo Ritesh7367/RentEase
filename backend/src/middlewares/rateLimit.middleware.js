@@ -48,9 +48,20 @@ const loginLimiter = createLimiter(
 );
 
 
+const emailCodeLimiter = createLimiter(15 * 60 * 1000, 10);
+const addressCodeLimiter = createLimiter(60 * 60 * 1000, 5, {
+    keyGenerator: req => typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "invalid"
+});
+
+const resetCooldown = createLimiter(60 * 1000, 1, {
+    keyGenerator: req => typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "invalid",
+    handler: (req,res) => res.status(429).json({success:false,message:"Wait one minute before requesting another reset code."})
+});
+const resetLimiter = createLimiter(15 * 60 * 1000, 20);
+
 const registerLimiter = createLimiter(
     60 * 60 * 1000,
-    5
+    5, { skipFailedRequests: true }
 );
 
 
@@ -80,8 +91,12 @@ const messageLimiter = createLimiter(
 
 export {
     apiLimiter,
+    resetCooldown,
+    resetLimiter,
     loginLimiter,
     registerLimiter,
+    emailCodeLimiter,
+    addressCodeLimiter,
     refreshLimiter,
     passwordLimiter,
     messageLimiter

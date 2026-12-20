@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import propertyRouter from "./routes/property.routes.js";
+import contactRouter from "./routes/contact.routes.js";
 import userRouter from "./routes/user.routes.js";
 import bookingRouter from "./routes/booking.routes.js";
 import adminRouter from "./routes/admin.routes.js";
@@ -51,6 +52,7 @@ app.use(cookieParser());
 
 // Routes
 
+app.use("/api/v1/contact", contactRouter);
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/properties", propertyRouter);
 app.use("/api/v1/bookings", bookingRouter);

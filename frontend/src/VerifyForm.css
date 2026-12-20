@@ -1,0 +1,80 @@
+.verify-form > .pending-fields {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit;
+}
+.auth-content:has(.verify-step) > h1,
+.auth-content:has(.verify-step) > p:not(.auth-switch) {
+  display: none;
+}
+.verify-step {
+  display: grid;
+  gap: 16px;
+  text-align: center;
+  justify-items: center;
+}
+.verify-step > svg {
+  width: 58px;
+  height: 58px;
+  padding: 14px;
+  background: var(--mint);
+  color: var(--teal);
+  border-radius: 18px;
+}
+.verify-step p {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.verify-step strong {
+  color: var(--teal);
+}
+.verify-step label,
+.verify-step > div {
+  width: 100%;
+  min-width: 0;
+}
+.verify-step input {
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.32em;
+  padding: 14px 6px;
+  background: #f6f9fc;
+  color: #153573;
+}
+.verify-step > div {
+  display: flex;
+  justify-content: space-between;
+}
+.verify-step button {
+  background: transparent;
+  color: var(--blue);
+  border: 0;
+  padding: 10px 2px;
+  min-height: 44px;
+}
+.verify-step button:disabled {
+  cursor: default;
+}
+.email-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 14px;
+  color: var(--teal);
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.email-state button {
+  color: var(--teal);
+  background: var(--mint);
+  border-color: #b0dace;
+}
+.email-state small {
+  font-size: 13px;
+}

@@ -1,7 +1,9 @@
 
+import {requestReset,verifyReset,finishReset} from "../controllers/passwordReset.controller.js";
 import { Router } from "express";
 
 import {
+    requestEmailCode,
     registerUser,
     loginUser,
     logoutUser,
@@ -13,8 +15,12 @@ import {
 } from "../controllers/user.controller.js";
 
 import {
+    resetCooldown,
+    resetLimiter,
     loginLimiter,
     registerLimiter,
+    emailCodeLimiter,
+    addressCodeLimiter,
     refreshLimiter,
     passwordLimiter
 } from "../middlewares/rateLimit.middleware.js";
@@ -26,6 +32,12 @@ import { authorizeRoles } from "../middlewares/role.middleware.js";
 const router = Router();
 
 // Public routes
+router.post("/reset/otp", emailCodeLimiter, resetCooldown, addressCodeLimiter, requestReset);
+router.post("/reset/verify", resetLimiter, verifyReset);
+router.post("/reset/complete", resetLimiter, finishReset);
+
+router.post("/register/otp",emailCodeLimiter,addressCodeLimiter,requestEmailCode);
+router.post("/profile/otp",verifyJWT,emailCodeLimiter,addressCodeLimiter,requestEmailCode);
 
 router.route("/register").post(registerLimiter, registerUser);
 

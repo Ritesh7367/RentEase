@@ -1,3 +1,5 @@
+import {issueCode, consumeCode, normalizeEmail} from "../services/verification.service.js";
+import {notifyUser} from "../services/notifications.service.js";
 
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/apierror.js";
@@ -22,8 +24,7 @@ const validPassword = (value) => {
         Buffer.byteLength(value, "utf8") <= 72;
 };
 
-const generateAccessTokenAndRefreshToken = async (userid) => {
-    const user = await User.findById(userid);
+const generateAccessTokenAndRefreshToken = async (user) => {
 
     if (!user || user.isBlocked) {
         throw new ApiError(401, "Account unavailable");
@@ -32,13 +33,25 @@ const generateAccessTokenAndRefreshToken = async (userid) => {
     const accessToken = user.generateAccessToken();
     const refreshToken = user.generateRefreshToken();
 
-    user.refreshToken = refreshToken;
-
-    await user.save({ validateBeforeSave: false });
+    const result = await User.updateOne(
+        {_id:user._id, password:user.password, isBlocked:false},
+        {$set:{refreshToken}}
+    );
+    if(!result.matchedCount) throw new ApiError(401, "Please sign in again.");
 
     return { accessToken, refreshToken };
 };
 
+
+
+const requestEmailCode = asyncHandler(async (req, res) => {
+    const email = normalizeEmail(req.body?.email)
+    const filter = req.user ? {email,_id:{$ne:req.user._id}} : {email}
+    if(await User.exists(filter)) throw new ApiError(409,"This email is already registered.")
+    const purpose = req.user ? "profile:"+req.user._id : "register"
+    const challenge=await issueCode(email,purpose)
+    return res.status(200).json(new ApiResponse(200,challenge,"Verification code sent."))
+})
 
 // 1. Register user
 
@@ -51,7 +64,7 @@ const registerUser = asyncHandler(async (req, res) => {
         password,
         phone = "",
         role = "tenant"
-    } = req.body;
+    } = req.body || {};
 
     if ([fullname, email, username, password].some(isEmpty)) {
         throw new ApiError(400, "All required fields must be filled");
@@ -65,12 +78,10 @@ const registerUser = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Invalid user role");
     }
 
-    const mail = email.trim().toLowerCase();
+    const mail = normalizeEmail(email);
     const uname = username.trim().toLowerCase();
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
-        throw new ApiError(400, "Invalid email address");
-    }
+    if(typeof phone!=="string")throw new ApiError(400,"Invalid phone number");
 
     const existedUser = await User.findOne({
         $or: [
@@ -83,7 +94,9 @@ const registerUser = asyncHandler(async (req, res) => {
         throw new ApiError(409, "User already exists");
     }
 
+    await consumeCode(mail, "register", req.body);
     const user = await User.create({
+        emailVerified: true,
         fullname: fullname.trim(),
         email: mail,
         username: uname,
@@ -92,6 +105,7 @@ const registerUser = asyncHandler(async (req, res) => {
         role
     });
 
+    void notifyUser(user._id, "Welcome to RentEase", "Your email is verified and your "+role+" account is ready. Sign in to RentEase to get started.");
     const createdUser = await User.findById(user._id)
         .select("-password -refreshToken");
 
@@ -139,7 +153,7 @@ const loginUser = asyncHandler(async (req, res) => {
     }
 
     const { accessToken, refreshToken } =
-        await generateAccessTokenAndRefreshToken(user._id);
+        await generateAccessTokenAndRefreshToken(user);
 
     const loggedInUser = await User.findById(user._id)
         .select("-password -refreshToken");
@@ -279,10 +293,13 @@ const changePassword = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Incorrect old password");
     }
 
+    user.$where = { password: user.password };
+    user.sessionVersion += 1;
     user.password = newPassword;
     user.refreshToken = undefined;
 
     await user.save();
+    void notifyUser(user._id, "Password changed", "Your RentEase password was changed. If this was not you, contact RentEase support immediately.");
 
     return res.status(200)
         .clearCookie("accessToken", options)
@@ -385,17 +402,24 @@ const updateUserProfile = asyncHandler(async (req, res) => {
         }
     }
 
-    const user = await User.findByIdAndUpdate(
-        req.user._id,
-        {
-            $set: data
-        },
+    const verifying = data.email && (data.email !== req.user.email || req.body.challengeId !== undefined);
+    if (verifying) {
+        await consumeCode(data.email, "profile:"+req.user._id, req.body);
+        data.emailVerified = true;
+    } else {
+        delete data.email;
+    }
+    const user = await User.findOneAndUpdate(
+        {_id:req.user._id, email:req.user.email},
+        { $set: data },
         {
             new: true,
             runValidators: true
         }
     ).select("-password -refreshToken");
 
+    if (!user) throw new ApiError(409,"Your profile changed. Refresh and try again.");
+    if (verifying) void notifyUser(user._id,"Email verified","Your RentEase email address is verified. You will receive account and rental updates here.");
     return res.status(200).json(
         new ApiResponse(200, user, "Profile updated successfully")
     );
@@ -469,6 +493,7 @@ const updateUserAvtar = asyncHandler(async (req, res) => {
 
 
 export {
+    requestEmailCode,
     registerUser,
     loginUser,
     logoutUser,

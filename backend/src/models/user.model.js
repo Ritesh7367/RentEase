@@ -6,6 +6,8 @@ import { randomUUID } from "node:crypto";
 
 const Userschema = new Schema(
     {
+        sessionVersion: {type: Number, default: 0},
+        emailVerified: {type: Boolean, default: false},
         username: {
             type: String,
             required: true,
@@ -63,6 +65,7 @@ const Userschema = new Schema(
         timestamps: true,
         toJSON: {
             transform(doc, ret) {
+                delete ret.sessionVersion;
                 delete ret.password;
                 delete ret.refreshToken;
                 return ret;
@@ -85,6 +88,7 @@ Userschema.methods.generateAccessToken = function () {
     return jwt.sign(
         {
             _id: this._id,
+            sessionVersion: this.sessionVersion,
             email: this.email,
             username: this.username,
             fullname: this.fullname,

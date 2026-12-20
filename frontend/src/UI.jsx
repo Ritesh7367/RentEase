@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, X, Inbox } from "lucide-react";
-import { api, label } from "./api";
+import ChoiceField from "./AdminSelect";
+import { api } from "./api";
 
 export function Field({
   title,
@@ -11,20 +12,13 @@ export function Field({
   type = "text",
   ...props
 }) {
+  if (options)
+    return <ChoiceField {...{ name, title, empty, options }} {...props} />;
   const attrs = { name, required: !optional, ...props };
   return (
     <label>
       {title}
-      {options ? (
-        <select {...attrs}>
-          {empty && <option value="">{empty}</option>}
-          {options.map((x) => (
-            <option key={x} value={x}>
-              {label(x)}
-            </option>
-          ))}
-        </select>
-      ) : type === "textarea" ? (
+      {type === "textarea" ? (
         <textarea {...attrs} />
       ) : (
         <input type={type} {...attrs} />

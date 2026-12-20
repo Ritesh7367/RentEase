@@ -1,4 +1,16 @@
+html {
+  --navbar-height: 81px;
+  scroll-padding-top: var(--navbar-height);
+}
+@media (max-width: 790px) {
+  html {
+    --navbar-height: 69px;
+  }
+}
 header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
   background: white;
   border-bottom: 1px solid var(--line);
 }

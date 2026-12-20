@@ -184,10 +184,12 @@ export function Bookings(props) {
         <Field
           optional
           name="status"
-          aria-label="Filter by booking status"
+          title="Booking status"
+          compact
+          value={status}
           empty="All statuses"
           options={statuses}
-          onChange={(e) => set(e.target.value)}
+          onValueChange={set}
         />
       </div>
       <Pages
